@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pogon – reliefni pogled</title>
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<script type="importmap">{ "imports": { "three": "./lib/three/three.module.min.js" } }</script>
+<style>
+  :root {
+    --ozadje: #f4f1ea;
+    --plosca: #ffffff;
+    --besedilo: #1d2320;
+    --sivo: #5d6661;
+    --rob: #d9d4c8;
+    --jaz: #d6302b;
+    --levo: #1f6fd1;
+    --desno: #7b3fc4;
+    --pot: #0a84ff;
+    --gonjaci: #ff6b1a;
+    --zbir: #1d7a3e;
+    --senca: 0 4px 18px rgba(0,0,0,.18);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--ozadje); color: var(--besedilo);
+    font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #karta { position: absolute; inset: 0; background: #2b2f2c; }
+
+  /* zgornja vrstica */
+  .vrh { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 1000;
+    display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none; }
+  .naslov { background: var(--plosca); border-radius: 10px; padding: 6px 10px; box-shadow: var(--senca);
+    font-weight: 700; font-size: 13px; pointer-events: auto; white-space: nowrap; }
+  .naslov small { display: block; font-weight: 400; color: var(--sivo); font-size: 11px; }
+  .preklop { display: flex; background: var(--plosca); border-radius: 10px; padding: 3px; box-shadow: var(--senca);
+    pointer-events: auto; }
+  .preklop button { border: 0; background: transparent; padding: 6px 9px; min-height: 34px; border-radius: 8px;
+    font: inherit; font-size: 13px; font-weight: 600; color: var(--sivo); cursor: pointer; }
+  .preklop button.aktiven { background: var(--besedilo); color: #fff; }
+
+  @media (max-width: 440px) {
+    .naslov small { display: none; }
+    .preklop button { padding: 6px 7px; font-size: 12px; }
+  }
+
+  /* 3D */
+  #karta3d { position: absolute; inset: 0; z-index: 800; background: #cfdbe4; touch-action: none; }
+  #karta3d canvas { display: block; }
+  .kontrole { position: absolute; left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 48px); z-index: 1000;
+    display: grid; gap: 5px; justify-items: start; }
+  .kontrole .vrstica { display: flex; gap: 6px; }
+  .preklop.mali button { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+  #plastnice[aria-pressed="true"] { background: #7a3d10; color: #fff; }
+  .oznaka-plastnice span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 700 11px/1 system-ui, sans-serif;
+    color: #5a2805; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; }
+  .namig3d { background: rgba(29,35,32,.85); color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 8px;
+    transition: opacity .5s; }
+  .namig3d.skrit { opacity: 0; }
+  [hidden] { display: none !important; }
+
+  /* drsnik primerjave */
+  #locnica { position: absolute; top: 0; bottom: 0; width: 0; z-index: 900; pointer-events: none; }
+  #locnica::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff;
+    box-shadow: 0 0 6px rgba(0,0,0,.6); }
+  #rocica { position: absolute; top: 22%; left: -24px; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%;
+    background: #fff; box-shadow: var(--senca); display: grid; place-items: center; pointer-events: auto; cursor: ew-resize;
+    touch-action: none; font-size: 18px; font-weight: 700; color: var(--besedilo); user-select: none; }
+  .oznaka-sloja { position: absolute; top: 22%; margin-top: 34px; font-size: 12px; font-weight: 700; color: #fff;
+    background: rgba(0,0,0,.6); padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+  .oznaka-sloja.l { right: 8px; } .oznaka-sloja.d { left: 8px; }
+  #namig { position: absolute; top: 22%; left: 32px; margin-top: -18px; background: var(--besedilo); color: #fff;
+    font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: 10px; white-space: nowrap;
+    transition: opacity .4s; box-shadow: var(--senca); }
+  #namig.skrit { opacity: 0; }
+
+  /* spodnja plošča */
+  .plosca { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; background: var(--plosca);
+    border-radius: 18px 18px 0 0; box-shadow: 0 -4px 22px rgba(0,0,0,.22);
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; }
+  .plosca h2 { margin: 0 0 6px; font-size: 15px; }
+  .gumbi-st { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .gumbi-st button { min-height: 40px; border-radius: 10px; border: 2px solid var(--rob); background: #fff;
+    font: inherit; font-size: 17px; font-weight: 800; color: var(--besedilo); cursor: pointer; }
+  .gumbi-st button.aktiven { background: var(--jaz); border-color: var(--jaz); color: #fff; }
+  .podatki { margin-top: 8px; display: grid; gap: 5px; grid-template-columns: 1fr 1fr; }
+  .podatki .vrsta.siroka { grid-column: 1 / -1; }
+  .podatki:empty { display: none; }
+  .izbrano h2 { display: none; }
+  .izbrano .uvod { margin-bottom: 8px; color: var(--besedilo); font-weight: 600; }
+  .izbrano .gumbi-st button { min-height: 34px; font-size: 15px; }
+  .podatki .vrsta { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 10px; background: var(--ozadje); }
+  .podatki .ikona { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    color: #fff; font-weight: 800; font-size: 13px; }
+  .podatki .glavno { font-size: 15px; font-weight: 800; }
+  .podatki .pod { font-size: 11px; color: var(--sivo); }
+  .podatki .puscica { margin-left: auto; font-size: 19px; display: inline-block; color: var(--besedilo); }
+  .uvod { color: var(--sivo); font-size: 13px; margin: 0 0 8px; }
+
+  /* oznake na karti */
+  /* stojišče: temna značka s številko + mehak svetlobni snop v smeri pogleda */
+  .stojisce { position: relative; width: 80px; height: 80px; display: grid; place-items: center; }
+  .stojisce .klin { position: absolute; inset: 0; width: 80px; height: 80px; pointer-events: none; }
+  .stojisce .klin path { fill: url(#snop); }
+  .stojisce.jaz .klin path { fill: url(#snopJaz); }
+  .st-oznaka { position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--besedilo);
+    box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.45); display: grid; place-items: center;
+    font-weight: 800; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; transition: transform .2s; }
+  .st-oznaka.levo { background: var(--levo); }
+  .st-oznaka.desno { background: var(--desno); }
+  .st-oznaka.jaz { background: var(--jaz); transform: scale(1.25); }
+  .st-oznaka.jaz::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--jaz);
+    animation: utrip 1.8s ease-out infinite; }
+  @keyframes utrip { from { transform: scale(.8); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .st-oznaka.jaz::after { animation: none; opacity: .5; } }
+  .zbir-pin svg { width: 30px; height: 38px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .zbir-pin .pin { fill: var(--zbir); stroke: #fff; stroke-width: 2.5; }
+  .zbir-pin .zastava { fill: #fff; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+  .gonjac-ikona { width: 28px; height: 28px; border-radius: 50%; background: var(--gonjaci);
+    box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.45); display: grid; place-items: center; }
+  .gonjac-ikona svg { width: 18px; height: 18px; }
+  .gonjac-ikona circle { fill: #fff; }
+  .gonjac-ikona path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .smer-gonjacev { width: 14px; height: 14px; }
+  .smer-gonjacev path { fill: #fff; stroke: var(--gonjaci); stroke-width: 2; stroke-linejoin: round; }
+  .leaflet-tooltip.razdalja { background: #fff; border: 0; border-radius: 8px; box-shadow: var(--senca);
+    font-weight: 800; font-size: 14px; padding: 3px 7px; color: var(--besedilo); }
+  .leaflet-tooltip.razdalja::before { display: none; }
+  .leaflet-tooltip.oznaka { background: rgba(29,35,32,.88); color: #fff; border: 0; border-radius: 999px; font-weight: 600;
+    font-size: 12px; padding: 3px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .leaflet-tooltip.oznaka::before { display: none; }
+
+  /* legenda */
+  .legenda .glava { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 700;
+    text-align: left; cursor: pointer; color: var(--besedilo); min-height: 22px; }
+  .legenda.zaprta > div { display: none !important; }
+  .legenda.zaprta .glava span { display: inline-block; transform: rotate(-90deg); }
+  .legenda .gozd { display: grid; gap: 3px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--rob); }
+  .legenda .gozd i { display: inline-block; width: 14px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle;
+    border: 1px solid rgba(0,0,0,.2); }
+  .legenda { position: absolute; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 86px); z-index: 1000; background: rgba(255,255,255,.95); border-radius: 12px;
+    box-shadow: var(--senca); padding: 6px 8px; font-size: 11px; display: grid; gap: 3px; }
+  .legenda span { display: inline-block; width: 22px; vertical-align: middle; margin-right: 6px; }
+  .legenda .l-pot { border-top: 4px solid var(--pot); }
+  .legenda .l-gon { border-top: 3px solid var(--gonjaci); }
+  .legenda .l-st { width: 14px; height: 14px; border-radius: 50%; background: var(--besedilo); box-shadow: 0 0 0 2px #fff; margin-right: 14px; }
+  .legenda .l-zb { width: 14px; height: 14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--zbir); margin-right: 14px; }
+  .legenda .l-obm { width: 18px; height: 12px; background: rgba(255,107,26,.14); border: 1px dashed rgba(255,107,26,.8); margin-right: 10px; }
+  .vir { position: absolute; left: 8px; z-index: 999; font-size: 10px; color: #fff; text-shadow: 0 0 3px #000; }
+  .leaflet-control-attribution { display: none; }
+  .leaflet-control-scale { margin-bottom: 4px !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="snop" cx="40" cy="40" r="40" gradientUnits="userSpaceOnUse">
+      <stop offset=".3" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="snopJaz" cx="40" cy="40" r="40" gradientUnits="userSpaceOnUse">
+      <stop offset=".3" stop-color="#d6302b" stop-opacity=".55"/><stop offset="1" stop-color="#d6302b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
+<div id="karta"></div>
+
+<div class="vrh">
+  <div class="naslov">Pogon »Vrtače«<small>testni podatki · 6 stojišč</small></div>
+  <div class="preklop" role="group" aria-label="Pogled" id="nacini">
+    <button data-nacin="karta">Karta</button>
+    <button data-nacin="primerjava">Primerjaj</button>
+    <button data-nacin="3d" class="aktiven">3D</button>
+  </div>
+</div>
+
+<div id="karta3d" hidden></div>
+<div class="kontrole" id="kontrole">
+  <div class="vrstica">
+    <div class="preklop mali" id="podlage" role="group" aria-label="Podlaga">
+      <button data-podlaga="relief">Relief</button>
+      <button data-podlaga="vegetacija" class="aktiven">Gozd</button>
+      <button data-podlaga="ortofoto">Orto</button>
+    </div>
+    <div class="preklop mali"><button id="plastnice" aria-pressed="false">Plastnice</button></div>
+  </div>
+  <div class="preklop mali" id="visina3d" title="Poudarek višin" hidden>
+    <button data-f="1">1×</button>
+    <button data-f="1.5" class="aktiven">1,5×</button>
+    <button data-f="2.5">2,5×</button>
+  </div>
+  <div class="namig3d" id="namig3d" hidden>Vrti z enim prstom, premikaj z dvema</div>
+</div>
+
+<div id="locnica">
+  <div class="oznaka-sloja l" id="oznakaL">RELIEF</div>
+  <div class="oznaka-sloja d" id="oznakaD">ORTOFOTO</div>
+  <div id="rocica" aria-label="Drsnik primerjave">⇔</div>
+  <div id="namig">← Povleci drsnik →</div>
+</div>
+
+<div class="legenda" id="legenda">
+  <button class="glava" id="legendaGumb" aria-expanded="true">Legenda <span>▾</span></button>
+  <div><span class="l-st"></span>Stojišče</div>
+  <div><span class="l-zb"></span>Zbirališče</div>
+  <div><span class="l-pot"></span>Tvoja pot</div>
+  <div><span class="l-gon"></span>Gonjači (smer hoje)</div>
+  <div><span class="l-obm"></span>Območje pogona</div>
+  <div class="gozd" id="legendaGozd" hidden>
+    <b>Višina vegetacije</b>
+    <div><i style="background:#f2ecd0"></i>odprto</div>
+    <div><i style="background:#f5b041"></i>podrast 0,5–3 m</div>
+    <div><i style="background:#d6542b"></i>gošča 3–8 m</div>
+    <div><i style="background:#8fc27a"></i>srednji 8–18 m</div>
+    <div><i style="background:#2f6b3a"></i>visok gozd</div>
+  </div>
+</div>
+<div class="vir" id="vir">Podatki: GURS, CLSS 2023–2025, CC BY 4.0 · stojišča so izmišljena</div>
+
+<div class="plosca" id="plosca">
+  <h2>Na katerem stojišču si?</h2>
+  <p class="uvod" id="uvod">Izberi številko in videl boš, kje sta soseda in kako prideš do stojišča.</p>
+  <div class="gumbi-st" id="gumbi"></div>
+  <div class="podatki" id="podatki"></div>
+</div>
+
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="podatki/pogon.js"></script>
+<script src="karta/karta.js"></script>
+<script src="karta/orto16.js"></script>
+<script>
+(function () {
+  const P = window.POGON, K = window.KARTA;
+  const IKONA_GONJAC = `<div class="gonjac-ikona"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2.2"/>
+    <path d="M10.5 8.5 L14 7.5 L16 11 L19 12 M14 7.5 L12.5 14 L15.5 17.5 L15 21.5 M12.5 14 L9.5 17 L6.5 18.5 M10.5 8.5 L8 12"/></svg></div>`;
+  const IKONA_ZBIR = `<div class="zbir-pin"><svg viewBox="0 0 38 46"><path class="pin" d="M19 45 C19 45 3 28 3 18 A16 16 0 0 1 35 18 C35 28 19 45 19 45 Z"/>
+    <path class="zastava" d="M14 9 V28 M14 10 H26 L23 14.5 L26 19 H14"/></svg></div>`;
+  const meje = L.latLngBounds(K.meje);
+  const map = L.map('karta', {
+    zoomControl: false, attributionControl: false, minZoom: 13, maxZoom: 21,
+    maxBounds: meje.pad(0.1), maxBoundsViscosity: 0.8, zoomSnap: 0.25
+  });
+  L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
+  // --- podlagi: spodnja (desno od drsnika), zgornja (izbrana podlaga, levo od drsnika) + plastnice ---
+  // Pregled celotnega območja (~2 m) je vedno naložen; podrobni kosi 1×1 km (~0,5 m)
+  // se naložijo le pri približanju in le tisti, ki so vidni (varčno za telefon).
+  map.createPane('spodnji').style.zIndex = 240;
+  const reliefPane = map.createPane('zgornji');
+  reliefPane.style.zIndex = 250;
+  // ortofoto 0,16 m (okolica pogona) v svojih pane-ih nad 1 km kosi, da ga ti nikoli ne prekrijejo
+  map.createPane('spodnji16').style.zIndex = 245;
+  const zgornji16Pane = map.createPane('zgornji16');
+  zgornji16Pane.style.zIndex = 255;
+  map.createPane('plastnice').style.zIndex = 260;
+  const ZOOM_KOSI = 16, ZOOM_ORTO16 = 18, ZOOM_OZNAKE = 17;
+  const orto16 = (window.ORTO16 || []).map(k => ({ ...k, okvir: L.latLngBounds(k.meje) }));
+  const orto16Sloji = { spodnji: {}, zgornji: {} };
+  // vektorske plastnice: naložijo se po listih pri približanju, narišejo na canvas
+  const platnoPlastnic = L.canvas({ pane: 'plastnice', padding: 0.3, tolerance: 4 });
+  const plastniceStanje = {};   // id → 'nalagam' | 'napaka' | {crte, oznake}
+  const projekcija = c => map.project(c, 0);
+  function zgradiPlastnice(id) {
+    const crte = L.layerGroup(), oznake = L.layerGroup();
+    for (const [h, glavna, t] of window.PLASTNICE[id]) {
+      const tocke = [];
+      for (let i = 0; i < t.length; i += 2) tocke.push([t[i], t[i + 1]]);
+      const crta = L.polyline(tocke, { renderer: platnoPlastnic, color: glavna ? '#6e320a' : '#783c14',
+        weight: glavna ? 1.8 : 0.9, opacity: glavna ? 0.9 : 0.6, interactive: true });
+      crta.on('click', e => { if (map.getZoom() >= ZOOM_OZNAKE) map.openTooltip(`${h} m`, e.latlng, { direction: 'top', className: 'oznaka' }); });
+      crte.addLayer(crta);
+      if (!glavna || tocke.length < 8) continue;
+      for (const f of tocke.length > 40 ? [0.3, 0.7] : [0.5]) {
+        const i = Math.max(1, Math.min(tocke.length - 2, Math.round(f * (tocke.length - 1))));
+        const a = projekcija(tocke[i - 1]), b = projekcija(tocke[i + 1]);
+        let kot = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+        if (kot > 90) kot -= 180; else if (kot < -90) kot += 180;
+        oznake.addLayer(L.marker(tocke[i], { interactive: false, keyboard: false, pane: 'plastnice',
+          icon: L.divIcon({ className: 'oznaka-plastnice', iconSize: [0, 0],
+            html: `<span style="transform:translate(-50%,-50%) rotate(${kot.toFixed(1)}deg)">${h}</span>` }) }));
+      }
+    }
+    return { crte, oznake };
+  }
+  function naloziPlastnice(id) {
+    plastniceStanje[id] = 'nalagam';
+    const s = document.createElement('script');
+    s.src = `karta/plastnice_${id}.js`;
+    s.onload = () => { plastniceStanje[id] = window.PLASTNICE && window.PLASTNICE[id] ? zgradiPlastnice(id) : 'napaka'; posodobiKose(); };
+    s.onerror = () => { plastniceStanje[id] = 'napaka'; };
+    document.head.appendChild(s);
+  }
+  const pot = (sloj, id) => `karta/${id ? sloj + '_' + id : 'pregled_' + sloj}.${sloj === 'plastnice' ? 'png' : 'jpg'}`;
+  const pregled = {
+    spodnji: L.imageOverlay(pot('ortofoto'), meje, { pane: 'spodnji' }).addTo(map),
+    zgornji: L.imageOverlay(pot('relief'), meje, { pane: 'zgornji' }).addTo(map),
+    plastnice: L.imageOverlay(pot('plastnice'), meje, { pane: 'plastnice', interactive: false }),
+  };
+  const kosi = K.kosi.map(k => ({ ...k, okvir: L.latLngBounds(k.meje), sloji: {} }));
+  const IMENA = { relief: 'RELIEF', vegetacija: 'GOZD', ortofoto: 'ORTOFOTO' };
+  let podlaga = 'vegetacija', plastnice = false;
+  const zeleniSloji = () => ({ spodnji: podlaga === 'ortofoto' ? 'relief' : 'ortofoto', zgornji: podlaga,
+                               plastnice: plastnice ? 'plastnice' : null });
+  function posodobiKose() {
+    const zel = zeleniSloji(), blizu = map.getZoom() >= ZOOM_KOSI, vidno = map.getBounds().pad(0.4);
+    for (const [pane, sloj] of Object.entries(zel)) {
+      const pr = pregled[pane];
+      if (pane === 'plastnice') { if (sloj && !blizu) pr.addTo(map); else pr.remove(); }
+      else if (!pr._url.endsWith(pot(sloj))) pr.setUrl(pot(sloj));
+    }
+    const z = map.getZoom();
+    kosi.forEach(k => {
+      const prikazi = blizu && vidno.intersects(k.okvir);
+      // vektorske plastnice (namesto PNG kosov)
+      const st = plastniceStanje[k.id], hocem = prikazi && zel.plastnice && k.ima.plastnice;
+      if (hocem && st === undefined) naloziPlastnice(k.id);
+      if (st && typeof st === 'object') {
+        if (hocem) st.crte.addTo(map); else st.crte.remove();
+        if (hocem && z >= ZOOM_OZNAKE) st.oznake.addTo(map); else st.oznake.remove();
+      }
+      for (const [pane, sloj] of Object.entries(zel)) {
+        if (pane === 'plastnice') continue;
+        const obst = k.sloji[pane];
+        if (!prikazi || !sloj || !k.ima[sloj]) { if (obst) { obst.remove(); delete k.sloji[pane]; } continue; }
+        if (!obst) k.sloji[pane] = L.imageOverlay(pot(sloj, k.id), k.okvir, { pane, interactive: false }).addTo(map);
+        else if (!obst._url.endsWith(pot(sloj, k.id))) obst.setUrl(pot(sloj, k.id));
+      }
+    });
+    // ortofoto 0,16 m pri močni povečavi
+    const vidno16 = map.getBounds().pad(0.2);
+    for (const pane of ['spodnji', 'zgornji']) {
+      const sloji = orto16Sloji[pane], hocem = zel[pane] === 'ortofoto' && z >= ZOOM_ORTO16;
+      orto16.forEach(k => {
+        const obst = sloji[k.id];
+        if (hocem && vidno16.intersects(k.okvir)) {
+          if (!obst) sloji[k.id] = L.imageOverlay(`karta/orto16_${k.id}.jpg`, k.okvir, { pane: pane + '16', interactive: false }).addTo(map);
+        } else if (obst) { obst.remove(); delete sloji[k.id]; }
+      });
+    }
+  }
+  map.on('moveend zoomend', posodobiKose);
+
+  // --- podatki pogona ---
+  const F = P.features;
+  const zbir = F.find(f => f.properties.vrsta === 'zbiralisce');
+  const stojisca = F.filter(f => f.properties.vrsta === 'stojisce').sort((a, b) => a.properties.st - b.properties.st);
+  const poti = {}; F.filter(f => f.properties.vrsta === 'pot').forEach(f => { poti[f.properties.st] = f; });
+  const gonjaci = F.find(f => f.properties.vrsta === 'gonjaci');
+  const ll = c => L.latLng(c[1], c[0]);
+
+  // območje pogona: med potjo gonjačev in linijo stojišč (rahlo obarvano)
+  const gLL = gonjaci.geometry.coordinates.map(ll);
+  const sLL = stojisca.map(s => ll(s.geometry.coordinates));
+  const ORANZNA = getCss('--gonjaci');
+  L.polygon([...gLL, ...sLL.slice().reverse()], { color: ORANZNA, weight: 1, opacity: 0.6, dashArray: '4 6',
+    fillOpacity: 0.08, interactive: false }).addTo(map);
+
+  // pot gonjačev: mehka senca + polna oranžna črta + redke puščice v smeri hoje
+  L.polyline(gLL, { color: '#000', weight: 7, opacity: 0.25, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+  L.polyline(gLL, { color: ORANZNA, weight: 3.5, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+  for (let i = 30; i < gLL.length - 3; i += 30) {
+    const kot = smer(gLL[i], gLL[i + 3]);
+    L.marker(gLL[i], { interactive: false, icon: L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7],
+      html: `<svg class="smer-gonjacev" viewBox="0 0 14 14" style="transform:rotate(${kot}deg)"><path d="M7 2 L12 11 L7 8.5 L2 11 Z"/></svg>` }) }).addTo(map);
+  }
+  L.marker(gLL[0], { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: IKONA_GONJAC }) })
+    .addTo(map);
+
+  // zbirališče
+  L.marker(ll(zbir.geometry.coordinates), { icon: L.divIcon({ className: '', iconSize: [30, 38], iconAnchor: [15, 37],
+    html: IKONA_ZBIR }) }).addTo(map)
+    .bindTooltip('Zbirališče', { permanent: true, direction: 'right', className: 'oznaka', offset: [12, -19] });
+
+  // stojišča: številka + klin v smeri pogleda (proti najbližji točki poti gonjačev)
+  const markerji = {}, smeriPogleda = {};
+  stojisca.forEach(s => {
+    const st = s.properties.st, p = ll(s.geometry.coordinates);
+    const najblizja = gLL.reduce((a, b) => (p.distanceTo(a) < p.distanceTo(b) ? a : b));
+    smeriPogleda[st] = smer(p, najblizja);
+    markerji[st] = L.marker(p, { zIndexOffset: 500, icon: ikonaSt(st, '') })
+      .addTo(map).on('click', () => izberi(st));
+  });
+
+  // gumbi
+  const gumbi = document.getElementById('gumbi');
+  stojisca.forEach(s => {
+    const b = document.createElement('button');
+    b.textContent = s.properties.st;
+    b.onclick = () => izberi(s.properties.st);
+    gumbi.appendChild(b);
+  });
+
+  // --- izbor stojišča ---
+  let izbrano = null;
+  const sloj = L.layerGroup().addTo(map);
+  function izberi(st) {
+    izbrano = st;
+    sloj.clearLayers();
+    [...gumbi.children].forEach(b => b.classList.toggle('aktiven', +b.textContent === st));
+    const i = stojisca.findIndex(s => s.properties.st === st);
+    const jaz = stojisca[i];
+    const levo = stojisca[i - 1], desno = stojisca[i + 1];
+    const jazLL = ll(jaz.geometry.coordinates);
+    stojisca.forEach(s => {
+      const n = s.properties.st;
+      markerji[n].setIcon(ikonaSt(n, n === st ? 'jaz' : (levo && n === levo.properties.st) ? 'levo' : (desno && n === desno.properties.st) ? 'desno' : ''));
+    });
+
+    // pot od zbirališča
+    const pot = poti[st].geometry.coordinates;
+    const potLL = pot.map(ll);
+    L.polyline(potLL, { color: '#fff', weight: 8, opacity: 0.85, lineCap: 'round', lineJoin: 'round' }).addTo(sloj);
+    L.polyline(potLL, { color: getCss('--pot'), weight: 4, lineCap: 'round', lineJoin: 'round' }).addTo(sloj);
+    let dolzina = 0, vzpon = 0;
+    for (let k = 1; k < pot.length; k++) {
+      dolzina += potLL[k - 1].distanceTo(potLL[k]);
+      vzpon += Math.max(0, pot[k][2] - pot[k - 1][2]);
+    }
+    const minute = Math.max(1, Math.round(dolzina / 1000 * 15 + vzpon / 10));
+
+    // soseda
+    const vrstice = [];
+    [['levo', levo, 'Levo'], ['desno', desno, 'Desno']].forEach(([cls, s, naziv]) => {
+      if (!s) {
+        vrstice.push(`<div class="vrsta"><div class="ikona" style="background:#b8b2a5">–</div>
+          <div><div class="glavno">${naziv}: nihče</div><div class="pod">konec linije</div></div></div>`);
+        return;
+      }
+      const sLL = ll(s.geometry.coordinates);
+      const d = Math.round(jazLL.distanceTo(sLL) / 5) * 5;
+      const kot = smer(jazLL, sLL);
+      const barva = getCss(cls === 'levo' ? '--levo' : '--desno');
+      L.polyline([jazLL, sLL], { color: '#fff', weight: 5, opacity: 0.8, lineCap: 'round' }).addTo(sloj);
+      L.polyline([jazLL, sLL], { color: barva, weight: 2.5, dashArray: '2 6', lineCap: 'round' }).addTo(sloj)
+        .bindTooltip(`${d} m`, { permanent: true, direction: 'center', className: 'razdalja' });
+      vrstice.push(`<div class="vrsta"><div class="ikona" style="background:${barva}">${s.properties.st}</div>
+        <div><div class="glavno">${naziv} ${d} m</div><div class="pod">smer ${stranNeba(kot)} · ${Math.round(kot)}°</div></div>
+        <span class="puscica" style="transform:rotate(${kot}deg)">↑</span></div>`);
+    });
+    const dz = Math.round(jaz.geometry.coordinates[2] - zbir.geometry.coordinates[2]);
+    vrstice.push(`<div class="vrsta siroka"><div class="ikona" style="background:${getCss('--pot')}">Z</div>
+      <div><div class="glavno">Od zbirališča: ${Math.round(dolzina / 10) * 10} m</div>
+      <div class="pod">vzpon ${Math.round(vzpon)} m (višinska razlika ${dz >= 0 ? '+' : ''}${dz} m) · ~${minute} min hoje</div></div></div>`);
+    document.getElementById('podatki').innerHTML = vrstice.join('');
+    document.getElementById('plosca').classList.add('izbrano');
+    document.getElementById('uvod').textContent = `Stojišče ${st} · ${Math.round(jaz.geometry.coordinates[2])} m n. m. · gledaš proti pogonu (zahod)`;
+
+    // približaj na pot in soseda
+    const okvir = L.latLngBounds(potLL);
+    if (levo) okvir.extend(ll(levo.geometry.coordinates));
+    if (desno) okvir.extend(ll(desno.geometry.coordinates));
+    if (api3d) { api3d.odmik(document.getElementById('plosca').offsetHeight); api3d.izberi(st); }
+    map.flyToBounds(okvir, { paddingTopLeft: [40, 80], paddingBottomRight: [40, document.getElementById('plosca').offsetHeight + 30], maxZoom: 18.5, duration: 0.8 });
+    postaviLegendo();
+  }
+
+  // --- drsnik primerjave ---
+  const locnica = document.getElementById('locnica');
+  const rocica = document.getElementById('rocica');
+  const namig = document.getElementById('namig');
+  let nacin = '3d';
+  let delez = 0.5;
+  function posodobiClip() {
+    const w = map.getSize().x;
+    locnica.style.display = nacin === 'primerjava' ? '' : 'none';
+    if (nacin !== 'primerjava') { reliefPane.style.clip = zgornji16Pane.style.clip = ''; return; }
+    const x = Math.round(delez * w);
+    locnica.style.left = x + 'px';
+    const nw = map.containerPointToLayerPoint([0, 0]);
+    const se = map.containerPointToLayerPoint(map.getSize());
+    reliefPane.style.clip = zgornji16Pane.style.clip = `rect(${nw.y}px, ${nw.x + x}px, ${se.y}px, ${nw.x}px)`;
+  }
+  map.on('move zoom zoomend resize viewreset', posodobiClip);
+  let vlecem = false;
+  rocica.addEventListener('pointerdown', e => {
+    vlecem = true; rocica.setPointerCapture(e.pointerId); namig.classList.add('skrit'); e.preventDefault(); e.stopPropagation();
+  });
+  rocica.addEventListener('pointermove', e => {
+    if (!vlecem) return;
+    const r = map.getContainer().getBoundingClientRect();
+    delez = Math.min(0.97, Math.max(0.03, (e.clientX - r.left) / r.width));
+    posodobiClip();
+  });
+  rocica.addEventListener('pointerup', () => { vlecem = false; });
+  L.DomEvent.disableClickPropagation(locnica);
+  document.querySelectorAll('#nacini button').forEach(b => b.onclick = () => {
+    nacin = b.dataset.nacin;
+    document.querySelectorAll('#nacini button').forEach(x => x.classList.toggle('aktiven', x === b));
+    posodobiClip();
+    preklopi3d(nacin === '3d');
+  });
+
+  // --- podlaga in plastnice (skupno za 2D in 3D) ---
+  function posodobiPodlago() {
+    // v primerjavi je desno ortofoto; če je izbran ortofoto, je desno relief
+    const desno = podlaga === 'ortofoto' ? 'relief' : 'ortofoto';
+    posodobiKose();
+    document.getElementById('oznakaL').textContent = IMENA[podlaga];
+    document.getElementById('oznakaD').textContent = IMENA[desno];
+    document.getElementById('legendaGozd').hidden = podlaga !== 'vegetacija';
+    document.getElementById('plastnice').setAttribute('aria-pressed', plastnice);
+    if (api3d) api3d.podlaga(podlaga, plastnice);
+  }
+  const legenda = document.getElementById('legenda');
+  function odpriLegendo(da) {
+    legenda.classList.toggle('zaprta', !da);
+    document.getElementById('legendaGumb').setAttribute('aria-expanded', da);
+  }
+  odpriLegendo(window.innerWidth > 440);
+  document.getElementById('legendaGumb').onclick = () => odpriLegendo(legenda.classList.contains('zaprta'));
+  document.querySelectorAll('#podlage button').forEach(b => b.onclick = () => {
+    podlaga = b.dataset.podlaga;
+    if (podlaga === 'vegetacija') odpriLegendo(true);
+    document.querySelectorAll('#podlage button').forEach(x => x.classList.toggle('aktiven', x === b));
+    posodobiPodlago();
+  });
+  document.getElementById('plastnice').onclick = () => { plastnice = !plastnice; posodobiPodlago(); };
+
+  // --- 3D pogled (naloži se šele ob prvem kliku) ---
+  let api3d = null, nalagam3d = null;
+  const el3d = document.getElementById('karta3d');
+  async function preklopi3d(da) {
+    el3d.hidden = !da;
+    document.getElementById('visina3d').hidden = !da;
+    document.getElementById('namig3d').hidden = !da;
+    document.querySelectorAll('.legenda > div:not(.gozd)').forEach(d => { d.hidden = da; });
+    document.querySelector('.leaflet-control-container').style.display = da ? 'none' : '';
+    if (!da) { if (api3d) api3d.aktiviraj(false); return; }
+    if (!api3d) {
+      nalagam3d = nalagam3d || import('./teren3d.js?v=17').then(m => m.zazeni(el3d, {
+        P, onIzberi: izberi,
+        barve: { jaz: getCss('--jaz'), levo: getCss('--levo'), desno: getCss('--desno'), pot: getCss('--pot'),
+                 gonjaci: getCss('--gonjaci'), zbir: getCss('--zbir') }
+      }));
+      api3d = await nalagam3d;
+      api3d.pretiravanje(1.5);
+      api3d.podlaga(podlaga, plastnice);
+      if (izbrano) api3d.izberi(izbrano);
+      setTimeout(() => document.getElementById('namig3d').classList.add('skrit'), 4000);
+    }
+    api3d.odmik(document.getElementById('plosca').offsetHeight);
+    api3d.aktiviraj(nacin === '3d');
+  }
+  document.querySelectorAll('#visina3d button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#visina3d button').forEach(x => x.classList.toggle('aktiven', x === b));
+    api3d.pretiravanje(+b.dataset.f);
+  });
+
+  // --- postavitev ---
+  function postaviLegendo() {
+    const h = document.getElementById('plosca').offsetHeight;
+    document.getElementById('vir').style.bottom = (h + 34) + 'px';
+    document.querySelector('.leaflet-bottom.leaflet-left').style.bottom = (h + 46) + 'px';
+  }
+  postaviLegendo();
+  const okvirPogona = L.latLngBounds(gLL).extend(ll(zbir.geometry.coordinates));
+  stojisca.forEach(s => okvirPogona.extend(ll(s.geometry.coordinates)));
+  map.fitBounds(okvirPogona, { paddingTopLeft: [20, 70], paddingBottomRight: [20, document.getElementById('plosca').offsetHeight + 20] });
+  posodobiClip();
+  window.addEventListener('resize', () => { postaviLegendo(); posodobiClip(); });
+  // privzeto: 3D z gozdom
+  posodobiPodlago();
+  preklopi3d(nacin === '3d');
+
+  // --- pomožne funkcije ---
+  function ikonaSt(st, cls) {
+    // klin = smer pogleda proti pogonu; krog s številko na vrhu
+    const kot = smeriPogleda[st] || 270;
+    return L.divIcon({ className: '', iconSize: [80, 80], iconAnchor: [40, 40], html:
+      `<div class="stojisce ${cls}"><svg class="klin" viewBox="0 0 80 80" style="transform:rotate(${kot}deg)">
+         <path d="M40 40 L26 3 A38 38 0 0 1 54 3 Z" /></svg><div class="st-oznaka ${cls}">${st}</div></div>` });
+  }
+  function smer(a, b) { // azimut v stopinjah od severa
+    const f1 = a.lat * Math.PI / 180, f2 = b.lat * Math.PI / 180, dl = (b.lng - a.lng) * Math.PI / 180;
+    const y = Math.sin(dl) * Math.cos(f2);
+    const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function stranNeba(k) { return ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'][Math.round(k / 45) % 8]; }
+  function getCss(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+})();
+</script>
+</body>
+</html>

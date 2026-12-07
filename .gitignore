@@ -1,0 +1,9 @@
+# Surovi in vmesni LiDAR podatki (~3 GB) – znova se prenesejo s CLSS, glej PRENOS.md in README.md
+/podatki/
+
+# Python
+__pycache__/
+*.pyc
+
+# Lokalne nastavitve Claude Code
+.claude/settings.local.json
