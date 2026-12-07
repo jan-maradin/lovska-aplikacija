@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2021",
+    "lib": [
+      "ES2021"
+    ],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "noEmit": true,
+    "types": [
+      "node"
+    ],
+    "noUncheckedIndexedAccess": true
+  },
+  "include": [
+    "vite.config.ts",
+    "vitest.integracija.config.ts",
+    "vite-karta.ts",
+    "scripts",
+    "tests/odjemalci.ts",
+    "tests/**/*.integracija.test.ts",
+    "src/lib/database.types.ts"
+  ]
+}
