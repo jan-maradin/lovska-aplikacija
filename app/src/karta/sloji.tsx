@@ -1,0 +1,133 @@
+// Sloji na karti, ki se izrišejo iz podatkov (meja, točke, poligoni).
+import L from 'leaflet'
+import { useEffect, useRef } from 'react'
+import type { Geometrija, LatLng, Tocka } from '@/lib/geo'
+import { useKarta } from './Karta'
+
+const zaLeaflet = (g: Geometrija) => L.geoJSON(g as GeoJSON.GeoJsonObject)
+
+/** Meja (lovišča, revirja, pogona): poudarjen rob z mehko senco. */
+export function SlojObmocja({
+  geometrija,
+  barva = '#ffffff',
+  polnilo = 0,
+  crtkano = false,
+  prilagodi = false,
+  debelina = 2.5,
+}: {
+  geometrija: Geometrija | null | undefined
+  barva?: string
+  polnilo?: number
+  crtkano?: boolean
+  prilagodi?: boolean
+  debelina?: number
+}) {
+  const map = useKarta()
+  useEffect(() => {
+    if (!geometrija) return
+    const senca = zaLeaflet(geometrija).setStyle({
+      color: '#000',
+      weight: debelina + 4,
+      opacity: 0.25,
+      fill: false,
+      interactive: false,
+    })
+    const crta = zaLeaflet(geometrija).setStyle({
+      color: barva,
+      weight: debelina,
+      opacity: 0.95,
+      dashArray: crtkano ? '6 7' : undefined,
+      fillColor: barva,
+      fillOpacity: polnilo,
+      interactive: false,
+    })
+    senca.addTo(map)
+    crta.addTo(map)
+    if (prilagodi) map.fitBounds(crta.getBounds(), { padding: [30, 30], maxZoom: 16 })
+    return () => {
+      senca.remove()
+      crta.remove()
+    }
+  }, [map, geometrija, barva, polnilo, crtkano, prilagodi, debelina])
+  return null
+}
+
+export type OznakaTocke = {
+  id: string
+  polozaj: LatLng
+  besedilo: string
+  razred?: string
+  naslov?: string
+}
+
+export function ikonaStojisca(besedilo: string, razred = ''): L.DivIcon {
+  return L.divIcon({
+    className: '',
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    html: `<div style="display:grid;place-items:center;width:34px;height:34px"><div class="st-oznaka ${razred}">${besedilo.replace(/[<>&"]/g, '')}</div></div>`,
+  })
+}
+
+/** Točke (stojišča, preže …) kot okrogle značke s številko; klik sproži `ob`. */
+export function SlojTock({
+  tocke,
+  ob,
+  vlecljive = false,
+  premik,
+}: {
+  tocke: OznakaTocke[]
+  ob?: (id: string) => void
+  vlecljive?: boolean
+  premik?: (id: string, polozaj: LatLng) => void
+}) {
+  const map = useKarta()
+  const obRef = useRef(ob)
+  const premikRef = useRef(premik)
+  obRef.current = ob
+  premikRef.current = premik
+  useEffect(() => {
+    const skupina = L.layerGroup().addTo(map)
+    for (const t of tocke) {
+      const m = L.marker(t.polozaj, {
+        icon: ikonaStojisca(t.besedilo, t.razred),
+        draggable: vlecljive,
+        zIndexOffset: 500,
+        title: t.naslov ?? t.besedilo,
+        keyboard: true,
+      })
+      m.on('click', () => obRef.current?.(t.id))
+      m.on('dragend', () => {
+        const p = m.getLatLng()
+        premikRef.current?.(t.id, [p.lat, p.lng])
+      })
+      skupina.addLayer(m)
+    }
+    return () => {
+      skupina.remove()
+    }
+  }, [map, tocke, vlecljive])
+  return null
+}
+
+/** Klik na karto (npr. postavi novo točko). */
+export function KlikNaKarto({ ob, kazalec = true }: { ob: (p: LatLng) => void; kazalec?: boolean }) {
+  const map = useKarta()
+  const obRef = useRef(ob)
+  obRef.current = ob
+  useEffect(() => {
+    const f = (e: L.LeafletMouseEvent) => obRef.current([e.latlng.lat, e.latlng.lng])
+    map.on('click', f)
+    if (kazalec) map.getContainer().style.cursor = 'crosshair'
+    return () => {
+      map.off('click', f)
+      map.getContainer().style.cursor = ''
+    }
+  }, [map, kazalec])
+  return null
+}
+
+/** Točka iz GeoJSON v [lat, lng]. */
+export function latLngTocke(t: Tocka): LatLng {
+  return [t.coordinates[1], t.coordinates[0]]
+}

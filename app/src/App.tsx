@@ -14,7 +14,7 @@ import { ObvestilaPonudnik } from './ui/Obvestila'
 import { NalaganjeStrani } from './ui/Vrtavka'
 
 // Strani s karto so ločen paket (Leaflet), da je prva stran hitra.
-const Lovisce = lazy(() => import('./strani/Lovisce'))
+const Lovisce = lazy(() => import('./strani/lovisce/Lovisce'))
 const Clani = lazy(() => import('./strani/clani/Clani'))
 const Povabilo = lazy(() => import('./strani/clani/Povabilo'))
 const Psi = lazy(() => import('./strani/Psi'))
