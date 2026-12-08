@@ -7,7 +7,17 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { napolni } from './podatki'
 
 vi.mock('@/lib/supabase', () => import('./lazniSupabase'))
-vi.mock('virtual:karta', () => ({ KARTA: { meje: [[45.85, 14.31], [45.9, 14.38]], kosi: [], vir: 'GURS' }, ORTO16: [] }))
+vi.mock('virtual:karta', () => ({
+  KARTA: {
+    meje: [
+      [45.85, 14.31],
+      [45.9, 14.38],
+    ],
+    kosi: [],
+    vir: 'GURS',
+  },
+  ORTO16: [],
+}))
 
 beforeAll(() => {
   napolni()
@@ -71,24 +81,26 @@ describe('strani se izrišejo', () => {
 
   it('povabilo pred prijavo', async () => {
     const { default: Povabilo } = await import('@/strani/clani/Povabilo')
-    await izrisi('/povabilo/abc', (
+    await izrisi(
+      '/povabilo/abc',
       <Routes>
         <Route path="/povabilo/:zeton" element={<Povabilo />} />
-      </Routes>
-    ))
+      </Routes>,
+    )
     expect(await screen.findByText('Povabilo v LD Testna dolina')).toBeInTheDocument()
   })
 
   describe('lov', () => {
     async function lov(pot: string, otrok: ReactNode, podpot: string) {
       const { default: Lov } = await import('@/strani/lov/Lov')
-      await izrisi(`/lov/lov-1${pot}`, (
+      await izrisi(
+        `/lov/lov-1${pot}`,
         <Routes>
           <Route path="/lov/:id" element={<Lov />}>
             <Route path={podpot} element={otrok} />
           </Route>
-        </Routes>
-      ))
+        </Routes>,
+      )
     }
 
     it('pregled: moje mesto, prijava, pravila, števci', async () => {

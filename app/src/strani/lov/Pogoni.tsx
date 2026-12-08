@@ -249,7 +249,7 @@ export default function Pogoni() {
                   Odstrani
                 </Gumb>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {(
                   [
                     ['stojisca', 'Stojišča', <Target key="s" size={17} />],

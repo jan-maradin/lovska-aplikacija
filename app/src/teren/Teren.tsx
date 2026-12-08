@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { ArrowLeft, ArrowUp, CloudOff, Download, Navigation, TriangleAlert, Wifi } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSeja } from '@/auth/Seja'
 import { Karta } from '@/karta/Karta'
@@ -50,7 +50,6 @@ export default function Teren() {
   const [izbranPogon, nastaviIzbranPogon] = useState<string | null>(null)
   const [predogled, nastaviPredogled] = useState<string | null>(null)
   const [odmik, nastaviOdmik] = useState<StanjeOdmika>({ naStojiscu: false, odmik: null, opozorilo: false })
-  const prilagojeno = useRef<string | null>(null)
 
   const paket = shranjen?.paket
   const jaz = paket?.udelezenci.find((u) => u.profil_id === uporabnik?.id) ?? null
@@ -117,10 +116,6 @@ export default function Teren() {
     (sid: string) => !mojeId && nastaviPredogled((x) => (x === sid ? null : sid)),
     [mojeId],
   )
-  const prilagodi = prilagojeno.current !== `${pogon?.id}:${fokus}`
-  useEffect(() => {
-    prilagojeno.current = `${pogon?.id}:${fokus}`
-  })
 
   if (shranjen === undefined) return <NalaganjeStrani besedilo="Odpiram lov …" />
 
@@ -161,13 +156,13 @@ export default function Teren() {
 
   return (
     <div className="fixed inset-0 bg-[#2b2f2c]">
-      <Karta className="absolute inset-0" odmikSpodaj={230}>
+      <Karta className="h-full w-full" odmikSpodaj={230}>
         <SlojObmocja geometrija={paket.lovisce?.meja ?? null} />
         {pogon && (
           <SlojPogona obmocje={pogon.obmocje} potGonjacev={pogon.pot_gonjacev} smerGonje={pogon.smer_gonje} />
         )}
         <SlojZbora tocka={zbor} />
-        <SlojStojiscTerena stojisca={stojisca} izberi={izberi} prilagodi={prilagodi} />
+        <SlojStojiscTerena stojisca={stojisca} izberi={izberi} kljucPogleda={`${pogon?.id}:${fokus}`} />
         <SlojPolozaja
           polozaj={gps.polozaj}
           cilj={mojeId && doCilja !== null && doCilja > 20 ? ciljTocka : null}

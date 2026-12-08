@@ -43,7 +43,7 @@ export default function Odstrel() {
           {povzetek.map(([vrsta, n]) => (
             <div key={vrsta} className="rounded-2xl border border-rob/70 bg-white px-4 py-2.5 shadow-kartica">
               <div className="text-2xl font-extrabold tabular-nums">{n}</div>
-              <div className="text-[13px] capitalize text-sivo">{vrsta}</div>
+              <div className="text-[13px] first-letter:uppercase text-sivo">{vrsta}</div>
             </div>
           ))}
         </div>
@@ -72,16 +72,13 @@ export default function Odstrel() {
                 <li key={d.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                   <span className="w-6 text-right text-sm tabular-nums text-sivo">{i + 1}.</span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold capitalize">
+                    <div className="font-semibold first-letter:uppercase">
                       {d.vrsta}
                       {d.spol && d.spol !== 'neznano' && (
-                        <span className="font-normal normal-case text-sivo">
-                          {' '}
-                          · {SPOL[d.spol].toLowerCase()}
-                        </span>
+                        <span className="font-normal text-sivo"> · {SPOL[d.spol].toLowerCase()}</span>
                       )}
                       {d.starostni_razred && (
-                        <span className="font-normal normal-case text-sivo"> · {d.starostni_razred}</span>
+                        <span className="font-normal text-sivo"> · {d.starostni_razred}</span>
                       )}
                     </div>
                     <div className="text-[13px] text-sivo">

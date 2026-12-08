@@ -133,7 +133,7 @@ describe('lov, vabila in gostje', () => {
     zetonGostje = r.data!.zeton_gostje
     await vodja.db.from('udelezba').insert([
       { lov_id: lov, profil_id: vodja.uid, odgovor: 'pridem', zelena_vloga: 'strelec' },
-      { lov_id: lov, profil_id: c.uid },
+      { lov_id: lov, profil_id: c.uid, odgovor: 'vabljen', zelena_vloga: null },
     ])
     const p = await vodja.db.from('pogon').insert({ lov_id: lov, zap_st: 1 }).select('id').single()
     pogon = p.data!.id
@@ -141,16 +141,14 @@ describe('lov, vabila in gostje', () => {
       .from('stalna_tocka')
       .select('id, stevilka, polozaj')
       .eq('lovisce_id', lovisce)
-    const s = await vodja.db
-      .from('stojisce_pogona')
-      .insert(
-        tocke.data!.map((t) => ({
-          pogon_id: pogon,
-          stalna_tocka_id: t.id,
-          oznaka: t.stevilka!,
-          polozaj: t.polozaj,
-        })),
-      )
+    const s = await vodja.db.from('stojisce_pogona').insert(
+      tocke.data!.map((t) => ({
+        pogon_id: pogon,
+        stalna_tocka_id: t.id,
+        oznaka: t.stevilka!,
+        polozaj: t.polozaj,
+      })),
+    )
     expect(s.error).toBeNull()
   })
   it('tujec ne vidi lova; član ga vidi; člana neposredno ne more spremeniti udeležbe', async () => {

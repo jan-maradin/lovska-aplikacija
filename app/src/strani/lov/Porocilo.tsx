@@ -204,7 +204,7 @@ export default function Porocilo() {
                 <tbody className="divide-y divide-rob/50">
                   {odstreli.map((d) => (
                     <tr key={d.id}>
-                      <td className="px-4 py-2 font-semibold capitalize sm:px-5">{d.vrsta}</td>
+                      <td className="px-4 py-2 font-semibold first-letter:uppercase sm:px-5">{d.vrsta}</td>
                       <td className="px-2 py-2">
                         {[d.spol && SPOL[d.spol], d.starostni_razred].filter(Boolean).join(', ') || '–'}
                       </td>

@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useKarta } from '@/karta/Karta'
 import { ikonaStojisca } from '@/karta/sloji'
 import { oblikujRazdaljo, razdalja, type LatLng } from '@/lib/geo'
@@ -19,13 +19,15 @@ const ZBIR = `<div class="zbir-pin"><svg viewBox="0 0 38 46"><path class="pin" d
 export function SlojStojiscTerena({
   stojisca,
   izberi,
-  prilagodi,
+  kljucPogleda,
 }: {
   stojisca: StojisceTerena[]
   izberi: (id: string) => void
-  prilagodi: boolean
+  /** Ko se ključ spremeni (drug pogon ali stojišče), se pogled prilagodi. */
+  kljucPogleda: string
 }) {
   const map = useKarta()
+  const zadnjiKljuc = useRef<string | null>(null)
   useEffect(() => {
     const skupina = L.layerGroup().addTo(map)
     const jaz = stojisca.find((s) => s.razred === 'jaz')
@@ -62,7 +64,8 @@ export function SlojStojiscTerena({
       })
         .on('click', () => izberi(s.id))
         .addTo(skupina)
-    if (prilagodi && stojisca.length) {
+    if (zadnjiKljuc.current !== kljucPogleda && stojisca.length) {
+      zadnjiKljuc.current = kljucPogleda
       const okvir = L.latLngBounds(
         jaz ? stojisca.filter((s) => s.razred).map((s) => s.polozaj) : stojisca.map((s) => s.polozaj),
       )
@@ -71,7 +74,7 @@ export function SlojStojiscTerena({
     return () => {
       skupina.remove()
     }
-  }, [map, stojisca, izberi, prilagodi])
+  }, [map, stojisca, izberi, kljucPogleda])
   return null
 }
 
