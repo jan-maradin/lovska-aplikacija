@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "supabase-lov": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=dvhawcijjarlyrakwpsw&features=database,docs,development,debugging"
+    }
+  }
+}

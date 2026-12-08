@@ -1,6 +1,10 @@
 # Demo: reliefni pogled za skupni lov
 
-Vizualni prototip za pogovor z lovci (glej `demo-lovska-aplikacija.md`).
+Vizualni prototip za pogovor z lovci (glej `demo-lovska-aplikacija.md`). Načrt funkcionalnosti za organizacijo skupnih lovov je v `NACRT.md`.
+
+## Platforma
+
+Zdaj je to **spletna aplikacija** (HTML, Leaflet, Three.js), ker sva na začetku in je tako najhitreje. Ko bo potreben GPS v ozadju, Bluetooth do LoRa naprav in zanesljivo delovanje brez signala, bo sledila **nativna aplikacija** (Android, iOS). Spletni del ostane za pripravo lova na računalniku.
 
 ## Zagon
 
