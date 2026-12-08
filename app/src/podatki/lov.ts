@@ -322,3 +322,147 @@ export function povezavaPrevzema(zeton: string): string {
 }
 
 export { imeUdelezenca, prestej } from '@/lib/udelezba'
+
+// ---------------------------------------------------------------------------
+// Razporeditev, žreb, zbor
+// ---------------------------------------------------------------------------
+export type Razporeditev = Tables<'razporeditev'>
+
+export function useRazporeditev(lov: string, pogoni: readonly string[]) {
+  return useQuery({
+    queryKey: ['razporeditev', lov, pogoni.join(',')],
+    enabled: pogoni.length > 0,
+    queryFn: async () =>
+      obvezno(
+        await supabase
+          .from('razporeditev')
+          .select('*')
+          .in('pogon_id', pogoni as string[]),
+      ) as Razporeditev[],
+  })
+}
+
+function useOsveziRazporeditev(lov: string) {
+  const o = useQueryClient()
+  return () => {
+    o.invalidateQueries({ queryKey: ['razporeditev', lov] })
+    o.invalidateQueries({ queryKey: kljuciLova.pogoni(lov) })
+  }
+}
+
+/** Postavi udeleženca na stojišče ali v vlogo brez stojišča; prejšnji na tem stojišču postane prost. */
+export function useDodeli(lov: string) {
+  const osvezi = useOsveziRazporeditev(lov)
+  return useMutation({
+    mutationFn: async (v: {
+      pogon: string
+      udelezba: string
+      stojisce: string | null
+      vloga?: Enums<'vloga_lova'>
+    }) => {
+      const odstrani = supabase.from('razporeditev').delete().eq('pogon_id', v.pogon)
+      const r1 = v.stojisce
+        ? await odstrani.or(`udelezba_id.eq.${v.udelezba},stojisce_pogona_id.eq.${v.stojisce}`)
+        : await odstrani.eq('udelezba_id', v.udelezba)
+      if (r1.error) throw r1.error
+      const r2 = await supabase
+        .from('razporeditev')
+        .insert({
+          pogon_id: v.pogon,
+          udelezba_id: v.udelezba,
+          stojisce_pogona_id: v.stojisce,
+          vloga: v.stojisce ? 'strelec' : (v.vloga ?? 'strelec'),
+        })
+      if (r2.error) throw r2.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useOdstraniRazporeditev(lov: string) {
+  const osvezi = useOsveziRazporeditev(lov)
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const r = await supabase.from('razporeditev').delete().eq('id', id)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useNastavljac(lov: string) {
+  const osvezi = useOsveziRazporeditev(lov)
+  return useMutation({
+    mutationFn: async (v: { id: string; nastavljac: string | null }) => {
+      const r = await supabase.from('razporeditev').update({ nastavljac_id: v.nastavljac }).eq('id', v.id)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useZaklepStojisca(lov: string) {
+  const osvezi = useOsveziRazporeditev(lov)
+  return useMutation({
+    mutationFn: async (v: { stojisce: string; udelezba: string | null }) => {
+      const r = await supabase
+        .from('stojisce_pogona')
+        .update({ zaklenjeno_za: v.udelezba })
+        .eq('id', v.stojisce)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useZreb(lov: string) {
+  const osvezi = useOsveziRazporeditev(lov)
+  return useMutation({
+    mutationFn: async (pogon: string) =>
+      obvezno(await supabase.rpc('izvedi_zreb', { p_pogon: pogon })) as {
+        dodeljenih: number
+        brez_stojisca: number
+        prostih_stojisc: number
+      },
+    onSuccess: osvezi,
+  })
+}
+
+export function useObjaviRazporeditev(lov: string) {
+  const osvezi = useOsveziRazporeditev(lov)
+  return useMutation({
+    mutationFn: async (v: { pogoni: string[]; objavljeno: boolean }) => {
+      const r = await supabase
+        .from('pogon')
+        .update({ razporeditev_objavljena: v.objavljeno })
+        .in('id', v.pogoni)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function usePrisotnost(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (v: { udelezba: string; prisoten: boolean }) => {
+      const r = await supabase
+        .from('udelezba')
+        .update({
+          prisoten_ob: v.prisoten ? new Date().toISOString() : null,
+          ...(v.prisoten ? { odgovor: 'pridem' as const } : {}),
+        })
+        .eq('id', v.udelezba)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function povezavaPrisotnosti(zeton: string): string {
+  return `${window.location.origin}/prisotnost/${zeton}`
+}
+
+export type KontrolniSeznam = Partial<
+  Record<'nagovor' | 'pravila' | 'prva_pomoc' | 'odvoz' | 'razkuzevanje', string>
+>

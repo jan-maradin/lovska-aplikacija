@@ -14,6 +14,7 @@ import { useObvestila } from '@/ui/Obvestila'
 import { Potrditev } from '@/ui/Potrditev'
 import { useLovKontekst } from './Lov'
 import { MojaPrijava } from './MojaPrijava'
+import { MojeStojisce } from './MojeStojisce'
 import { ObrazecLova } from './ObrazecLova'
 
 export default function Pregled() {
@@ -24,6 +25,7 @@ export default function Pregled() {
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       <div className="space-y-5">
         {jeVodstvoLova && <DejanjaVodje />}
+        <MojeStojisce />
         <MojaPrijava />
         <Pravila />
         {lov.opomba && (
