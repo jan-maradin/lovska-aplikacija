@@ -1,6 +1,6 @@
 // Dimni testi strani: vsaka stran se izriše s testnimi podatki brez napake in pokaže ključno vsebino.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -88,6 +88,20 @@ describe('strani se izrišejo', () => {
       </Routes>,
     )
     expect(await screen.findByText('Povabilo v LD Testna dolina')).toBeInTheDocument()
+  })
+
+  it('povezava za goste pri prijavljenem članu ponudi izbiro namesto pridružitve', async () => {
+    const { Pridruzi } = await import('@/strani/gost/Pridruzi')
+    const { container } = await izrisi(
+      '/pridruzi/abc',
+      <Routes>
+        <Route path="/pridruzi/:zeton" element={<Pridruzi />} />
+      </Routes>,
+    )
+    const stran = within(container)
+    expect(await stran.findByText(/Prijavljen si kot/)).toBeInTheDocument()
+    expect(stran.getByText('Odjavi se in nadaljuj kot gost')).toBeInTheDocument()
+    expect(stran.queryByText('Pridruži se')).not.toBeInTheDocument()
   })
 
   describe('lov', () => {
