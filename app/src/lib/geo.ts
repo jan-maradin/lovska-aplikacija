@@ -164,3 +164,23 @@ export function sredisce(tocke: readonly LatLng[]): LatLng | null {
   const lng = tocke.reduce((s, p) => s + p[1], 0) / tocke.length
   return [lat, lng]
 }
+
+/** Najkrajša razdalja (m) od točke do črte; za kratke razdalje (gozd) zadošča ravninski približek. */
+export function razdaljaDoCrte(t: LatLng, crta: readonly LatLng[]): number {
+  if (!crta.length) return Infinity
+  if (crta.length === 1) return razdalja(t, crta[0]!)
+  const kx = Math.cos(rad(t[0])) * (Math.PI / 180) * R
+  const ky = (Math.PI / 180) * R
+  const xy = (p: LatLng) => [(p[1] - t[1]) * kx, (p[0] - t[0]) * ky] as const
+  let naj = Infinity
+  for (let i = 1; i < crta.length; i++) {
+    const [ax, ay] = xy(crta[i - 1]!)
+    const [bx, by] = xy(crta[i]!)
+    const dx = bx - ax
+    const dy = by - ay
+    const d2 = dx * dx + dy * dy
+    const u = d2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / d2)) : 0
+    naj = Math.min(naj, Math.hypot(ax + u * dx, ay + u * dy))
+  }
+  return naj
+}

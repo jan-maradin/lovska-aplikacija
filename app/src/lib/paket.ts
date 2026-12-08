@@ -54,6 +54,7 @@ export type PaketLova = {
       stojisce_pogona_id: string | null
       nastavljac_id: string | null
       iz_zreba: boolean
+      pot: { type: 'LineString'; coordinates: [number, number][] } | null
     }[]
   }[]
   udelezenci: {

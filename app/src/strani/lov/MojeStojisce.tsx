@@ -2,7 +2,9 @@ import { ArrowUp, Footprints } from 'lucide-react'
 import { useMemo } from 'react'
 import { stranNeba, oblikujRazdaljo } from '@/lib/geo'
 import { mojeStojisce } from '@/lib/razporeditev'
+import { opisPoti } from '@/karta/potiGonjacev'
 import { latLngTocke } from '@/karta/sloji'
+import type { Crta } from '@/lib/geo'
 import { imeUdelezenca, useRazporeditev } from '@/podatki/lov'
 import { Kartica } from '@/ui/Kartica'
 import { useLovKontekst } from './Lov'
@@ -91,8 +93,13 @@ export function MojeStojisce() {
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-gonjaci text-white">
                   <Footprints size={22} />
                 </span>
-                <div className="text-lg font-bold">
-                  {druga.vloga === 'vodnik_psa' ? 'Vodnik psa' : 'Gonjač'}
+                <div>
+                  <div className="text-lg font-bold">{druga.vloga === 'vodnik_psa' ? 'Vodnik psa' : 'Gonjač'}</div>
+                  <div className="text-sm text-sivo">
+                    {(druga.pot as Crta | null)?.type === 'LineString'
+                      ? `Tvoja pot: ${opisPoti(druga.pot as Crta)}`
+                      : 'Pot ti še ni vrisana.'}
+                  </div>
                 </div>
               </div>
             ) : (

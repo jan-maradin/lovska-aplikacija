@@ -439,6 +439,7 @@ export type Database = {
           id: string
           iz_zreba: boolean
           nastavljac_id: string | null
+          pot: unknown
           pogon_id: string
           stojisce_pogona_id: string | null
           udelezba_id: string
@@ -448,6 +449,7 @@ export type Database = {
           id?: string
           iz_zreba?: boolean
           nastavljac_id?: string | null
+          pot?: unknown
           pogon_id: string
           stojisce_pogona_id?: string | null
           udelezba_id: string
@@ -457,6 +459,7 @@ export type Database = {
           id?: string
           iz_zreba?: boolean
           nastavljac_id?: string | null
+          pot?: unknown
           pogon_id?: string
           stojisce_pogona_id?: string | null
           udelezba_id?: string
