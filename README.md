@@ -3,6 +3,7 @@
 Aplikacija za organizacijo skupnih lovov in pogonov v lovskih družinah: lovišče in stojišča na LiDAR karti, vabila in gostje, žreb stojišč, pot vsakega gonjača in delo v gozdu brez signala.
 
 > Stanje: **faza 1 (MVP)** je zgrajena, cilj so pogoni januarja 2027. To je demo za preizkušanje, ne produkcija.
+> **Aplikacija:** https://lovska-aplikacija.maradin-jan.workers.dev (vsaka veja ima svoj predogled).
 > Načrt po fazah: [docs/nacrt.md](docs/nacrt.md) · stanje in odprto: [STANJE.md](STANJE.md) · dnevnik sprememb: [SPREMEMBE.md](SPREMEMBE.md)
 
 ## Arhitektura

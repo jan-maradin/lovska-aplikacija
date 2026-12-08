@@ -53,8 +53,8 @@ Cloudflare Workers Builds zgradi aplikacijo ob vsakem pushu na GitHub:
 
 | Veja | Ukaz | Naslov |
 |---|---|---|
-| `main` | `npx wrangler deploy` | glavni naslov (`lovska-aplikacija.<račun>.workers.dev`) |
-| druge veje | `npx wrangler versions upload` | predogled (`<veja>-lovska-aplikacija.<račun>.workers.dev`), povezava v PR |
+| `main` | `npx wrangler deploy` | https://lovska-aplikacija.maradin-jan.workers.dev |
+| druge veje | `npx wrangler preview` | predogled `https://<veja>-lovska-aplikacija.maradin-jan.workers.dev`, povezava v PR |
 
 - Nastavitve gradnje: root `app`, build `npm run build`, spremenljivke gradnje `NODE_VERSION=20`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (vgradijo se v kodo ob gradnji, zato so *build variables*, ne skrivnosti Workerja).
 - `wrangler.jsonc`: statične datoteke iz `dist`, usmerjanje SPA (neznana pot → `index.html`, manjkajoča datoteka → 404).
