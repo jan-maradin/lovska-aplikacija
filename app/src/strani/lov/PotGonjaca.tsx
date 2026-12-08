@@ -36,6 +36,7 @@ export function PotGonjacaDialog({
   const obvestila = useObvestila()
   const zacetna = jeCrta(vrstica.pot) ? vrstica.pot : null
   const [osnutek, nastaviOsnutek] = useState<Geometrija | null>(zacetna)
+  const [znova, nastaviZnova] = useState(false)
   const ime = imena.get(vrstica.udelezba_id) ?? 'Gonjač'
 
   const drugi = useMemo<PotGonjaca[]>(
@@ -72,6 +73,11 @@ export function PotGonjacaDialog({
       }
       noga={
         <>
+          {zacetna && !znova && (
+            <Gumb vrsta="sekundarni" onClick={() => (nastaviOsnutek(null), nastaviZnova(true))}>
+              Nariši znova
+            </Gumb>
+          )}
           {zacetna && (
             <Gumb
               vrsta="nevarni"
@@ -112,7 +118,12 @@ export function PotGonjacaDialog({
         <SlojPogona obmocje={pogon.obmocje} potGonjacev={null} smerGonje={pogon.smer_gonje} />
         <SlojTock tocke={stojisca} />
         <SlojPotiGonjacev poti={drugi} />
-        <Risanje oblika="Line" zacetna={zacetna} ob={nastaviOsnutek} />
+        <Risanje
+          key={znova ? 'znova' : 'uredi'}
+          oblika="Line"
+          zacetna={znova ? null : zacetna}
+          ob={nastaviOsnutek}
+        />
       </Karta>
     </Dialog>
   )

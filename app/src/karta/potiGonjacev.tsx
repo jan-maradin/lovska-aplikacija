@@ -1,10 +1,10 @@
-// Poti gonjačev in vodnikov psov: vsak hodi po svoji poti. Moja je poudarjena (tok v smeri hoje,
-// začetek in konec), ostale tanjše in črtkane, z imenom v oblačku.
+// Poti gonjačev in vodnikov psov: vsak hodi po svoji poti. Moja je poudarjena (debelejša, šibrone
+// v smeri hoje, začetek in konec), ostale tanjše in prosojnejše, z imenom v oblačku.
 import L from 'leaflet'
 import { useEffect } from 'react'
-import { azimut, dolzina, minuteHoje, oblikujRazdaljo, vLatLng, type Crta } from '@/lib/geo'
+import { dolzina, minuteHoje, oblikujRazdaljo, vLatLng, type Crta } from '@/lib/geo'
 import { useKarta } from './Karta'
-import { crtaSHalom, ikonaKoncaPoti, ikonaPuscice } from './oznake'
+import { ikonaKoncaPoti, potNaKarti } from './oznake'
 
 export type PotGonjaca = { id: string; ime: string; pot: Crta; vodnikPsa?: boolean; jaz?: boolean }
 
@@ -27,24 +27,16 @@ export function SlojPotiGonjacev({ poti, ob }: { poti: PotGonjaca[]; ob?: (id: s
       if (t.length < 2) continue
       const barva = p.vodnikPsa ? RJAVA : ORANZNA
       const poudarjena = p.jaz || !imaMojo
-      const crta = crtaSHalom(t, {
+      const crta = potNaKarti(t, {
         barva,
-        debelina: p.jaz ? 5.5 : poudarjena ? 4 : 3,
-        prosojnost: poudarjena ? 1 : 0.75,
-        crtkano: poudarjena ? undefined : '7 7',
-        tok: poudarjena,
+        debelina: p.jaz ? 7 : poudarjena ? 5.5 : 4,
+        prosojnost: poudarjena ? 1 : 0.62,
         interaktivna: true,
+        razmik: poudarjena ? 72 : 120,
       })
         .bindTooltip(`${p.ime} · ${opisPoti(p.pot)}`, { className: 'oznaka', sticky: true })
         .addTo(skupina)
       if (ob) crta.on('click', () => ob(p.id))
-      const korak = Math.max(3, Math.floor(t.length / (p.jaz ? 6 : 3)))
-      for (let i = Math.floor(korak / 2); i < t.length - 1; i += korak)
-        L.marker(t[i]!, {
-          icon: ikonaPuscice(azimut(t[i]!, t[i + 1]!), barva, p.jaz ? 20 : 15),
-          interactive: false,
-          keyboard: false,
-        }).addTo(skupina)
       if (poudarjena) {
         L.marker(t[0]!, {
           icon: ikonaKoncaPoti('zacetek', barva),
@@ -52,7 +44,7 @@ export function SlojPotiGonjacev({ poti, ob }: { poti: PotGonjaca[]; ob?: (id: s
           title: `Začetek poti: ${p.ime}`,
         }).addTo(skupina)
         L.marker(t[t.length - 1]!, {
-          icon: ikonaKoncaPoti('konec', '#1d2320'),
+          icon: ikonaKoncaPoti('konec', barva),
           keyboard: false,
           title: `Konec poti: ${p.ime}`,
         }).addTo(skupina)
