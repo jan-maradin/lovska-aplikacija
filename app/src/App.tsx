@@ -15,6 +15,9 @@ import { NalaganjeStrani } from './ui/Vrtavka'
 
 // Strani s karto so ločen paket (Leaflet), da je prva stran hitra.
 const Lovisce = lazy(() => import('./strani/Lovisce'))
+const Clani = lazy(() => import('./strani/clani/Clani'))
+const Povabilo = lazy(() => import('./strani/clani/Povabilo'))
+const Psi = lazy(() => import('./strani/Psi'))
 
 export function App() {
   return (
@@ -30,10 +33,13 @@ export function App() {
                   <Route path="/pozabljeno-geslo" element={<PozabljenoGeslo />} />
                 </Route>
                 <Route path="/novo-geslo" element={<NovoGeslo />} />
+                <Route path="/povabilo/:zeton" element={<Povabilo />} />
                 <Route element={<SamoPrijavljeni />}>
                   <Route element={<Ogrodje />}>
                     <Route index element={<Domov />} />
                     <Route path="/lovisce" element={<Lovisce />} />
+                    <Route path="/clani" element={<Clani />} />
+                    <Route path="/psi" element={<Psi />} />
                     <Route path="/profil" element={<Profil />} />
                     <Route path="*" element={<NiNajdeno />} />
                   </Route>
