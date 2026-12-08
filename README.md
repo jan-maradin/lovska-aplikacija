@@ -3,16 +3,31 @@
 A mobile web app for Slovenian hunting clubs to plan and run driven hunts. The hunt leader sets up the hunting ground and stands on a LiDAR terrain map, invites members and guests, draws stand assignments, and plans the route of each beater. On the day, every hunter gets their own stand, their neighbours and the way there on the phone, and all of it works **deep in the forest with no signal**.
 
 > **Status:** phase 1 (MVP) is built and deployed. The first real hunts with it are planned for January 2027.
-> **Live app:** https://lovska-aplikacija.maradin-jan.workers.dev (every pull request gets its own preview URL)
+> **Live app:** https://lovska-aplikacija.maradin-jan.workers.dev (invite-only; every pull request gets its own preview URL)
 > **Author:** Jan Maradin. Built with Claude Code.
 
+![On the day: "your stand 25" in 3D with the left and right neighbour (name, distance, bearing) and the beaters' routes](docs/slike/app-moje-stojisce-3d.jpg)
+<sub>On the day of the hunt: "your stand 25" on the 3D LiDAR terrain, with the left neighbour (90 m, west) and the right neighbour (90 m, east). The orange lines are the planned route of every beater.</sub>
+
+| Stand assignment | Club home |
+|---|---|
+| ![Stand assignment: draw, publish, drag people onto stands, beaters with their route length](docs/slike/app-razporeditev.jpg) | ![Home: upcoming hunts with status and sign-ups, hunting ground map](docs/slike/app-domov.jpg) |
+| The hunt leader runs the **draw** (respecting locked stands and who is present at the assembly point) or drags people onto stands. The assignment stays hidden until it is published. The beaters and dog handlers are listed with the length of their planned route. | Upcoming hunts with their status (published, in progress) and sign-ups, and the hunting ground map. |
+
 <p>
-  <img src="docs/slike/teren-3d.jpg" width="24%" alt="3D terrain with the line of stands and the beaters' route">
-  <img src="docs/slike/stojisce-sosedi.jpg" width="24%" alt="Selected stand: left and right neighbour with distance and bearing, distance and climb from the assembly point">
-  <img src="docs/slike/karta-relief.jpg" width="24%" alt="2D LiDAR relief map with the route from the assembly point to the stand">
+  <img src="docs/slike/teren-3d.jpg" width="24%" alt="3D terrain with the line of stands">
+  <img src="docs/slike/stojisce-sosedi.jpg" width="24%" alt="Selected stand: neighbours and the way from the assembly point">
+  <img src="docs/slike/karta-relief.jpg" width="24%" alt="2D LiDAR relief map with the route to the stand">
   <img src="docs/slike/primerjava-orto.jpg" width="24%" alt="Swipe comparison of LiDAR relief and orthophoto">
 </p>
-<sub>Map view on a phone, built from Slovenian LiDAR data. From left: 3D terrain with stands and the beaters' line; "which stand are you on?" with the left and right neighbour (distance, bearing) and the way from the assembly point (340 m, +34 m, ~9 min); relief map with the route; relief vs orthophoto swipe. Stands and people in all examples are fictional.</sub>
+<sub>The map on a phone. From left:
+<ul>
+<li>3D terrain with the stands;</li>
+<li>the selected stand with its neighbours and the way from the assembly point (340 m, +34 m, about 9 min);</li>
+<li>the relief map with the route;</li>
+<li>relief and orthophoto side by side with a slider.</li>
+</ul>
+All screenshots use the demo club "LD Testna dolina" (<code>app/scripts/demo-lov.ts</code>), so its people and stands are fictional. The live app is invite-only: hunting clubs invite their members, and guests join by link.</sub>
 
 ## Why
 
