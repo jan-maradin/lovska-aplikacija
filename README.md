@@ -3,8 +3,8 @@
 A mobile web app for Slovenian hunting clubs to plan and run driven hunts. The hunt leader sets up the hunting ground and stands on a LiDAR terrain map, invites members and guests, draws stand assignments, and plans the route of each beater. On the day, every hunter gets their own stand, their neighbours and the way there on the phone, and all of it works **deep in the forest with no signal**.
 
 > **Status:** phase 1 (MVP) built and deployed; first real hunts planned for January 2027\
-> **Live app:** https://lovska-aplikacija.maradin-jan.workers.dev (invite-only, demo access on request)\
-> **Author:** [Jan Maradin](https://github.com/jan-maradin), built with Claude Code
+> **Live app:** https://lovska-aplikacija.maradin-jan.workers.dev\
+> **Author:** [Jan Maradin](https://github.com/jan-maradin)
 
 ![On the day: "your stand 25" in 3D with the left and right neighbour (name, distance, bearing) and the beaters' routes](docs/slike/app-moje-stojisce-3d.jpg)
 <sub>On the day of the hunt: "your stand 25" on the 3D LiDAR terrain, with the left neighbour (90 m, west) and the right neighbour (90 m, east). The orange lines are the planned route of every beater.</sub>
