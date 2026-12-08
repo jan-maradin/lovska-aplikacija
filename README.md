@@ -2,9 +2,9 @@
 
 A mobile web app for Slovenian hunting clubs to plan and run driven hunts. The hunt leader sets up the hunting ground and stands on a LiDAR terrain map, invites members and guests, draws stand assignments, and plans the route of each beater. On the day, every hunter gets their own stand, their neighbours and the way there on the phone, and all of it works **deep in the forest with no signal**.
 
-> **Status:** phase 1 (MVP) is built and deployed. The first real hunts with it are planned for January 2027.
-> **Live app:** https://lovska-aplikacija.maradin-jan.workers.dev (invite-only; every pull request gets its own preview URL)
-> **Author:** Jan Maradin. Built with Claude Code.
+> **Status:** phase 1 (MVP) built and deployed; first real hunts planned for January 2027
+> **Live app:** https://lovska-aplikacija.maradin-jan.workers.dev (invite-only, demo access on request)
+> **Author:** [Jan Maradin](https://github.com/jan-maradin), built with Claude Code
 
 ![On the day: "your stand 25" in 3D with the left and right neighbour (name, distance, bearing) and the beaters' routes](docs/slike/app-moje-stojisce-3d.jpg)
 <sub>On the day of the hunt: "your stand 25" on the 3D LiDAR terrain, with the left neighbour (90 m, west) and the right neighbour (90 m, east). The orange lines are the planned route of every beater.</sub>
@@ -20,14 +20,7 @@ A mobile web app for Slovenian hunting clubs to plan and run driven hunts. The h
   <img src="docs/slike/karta-relief.jpg" width="24%" alt="2D LiDAR relief map with the route to the stand">
   <img src="docs/slike/primerjava-orto.jpg" width="24%" alt="Swipe comparison of LiDAR relief and orthophoto">
 </p>
-<sub>The map on a phone. From left:
-<ul>
-<li>3D terrain with the stands;</li>
-<li>the selected stand with its neighbours and the way from the assembly point (340 m, +34 m, about 9 min);</li>
-<li>the relief map with the route;</li>
-<li>relief and orthophoto side by side with a slider.</li>
-</ul>
-All screenshots use the demo club "LD Testna dolina" (<code>app/scripts/demo-lov.ts</code>), so its people and stands are fictional. The live app is invite-only: hunting clubs invite their members, and guests join by link.</sub>
+<sub>The map on a phone: 3D terrain, a stand with its neighbours and the way from the assembly point, relief with the route, relief vs orthophoto. All screenshots use a demo club with fictional people and stands.</sub>
 
 ## Why
 
@@ -46,15 +39,21 @@ Offline use is the main gap this app targets.
 
 ## What it does (phase 1)
 
-| Before the hunt | On the day | After |
-|---|---|---|
-| Club, members, roles; hunting ground boundary and permanent stands with photos | Attendance at the assembly point (the official participant list) | Game tally per drive |
-| New hunt: assembly point, drives (polygon, stands, direction of the drive, route of each beater) | Draw and publish stand assignments; everyone sees "my card": stand, neighbours, route | Leader's report |
-| Invitations: yes / no / maybe, preferred role, dogs, guests; guests and beaters join by link or QR code without an account | **Hunt package** downloaded to the phone while there is Wi-Fi: map, stands, routes, people | |
-| Assignment by drag and drop, or a **draw** with locked stands (elderly, guests next to their host); hidden until the leader publishes it | Offline navigation to the stand; left and right neighbour with distance and bearing; warning when a beater leaves their route | |
-| Drawings with visibility levels: everyone / leadership / only me | | |
+**Before the hunt**
+- Club, members and roles; hunting ground boundary and permanent stands with photos.
+- New hunt: assembly point, drives (area, stands, direction of the drive, route of each beater).
+- Invitations: yes / no / maybe, role, dogs, guests. Guests and beaters join by link or QR code, without an account.
+- Stand assignment by drag and drop, or a **draw** with locked stands (elderly hunters, guests next to their host). It stays hidden until the leader publishes it.
 
-The full product plan by phases (live positions over LoRa mesh without signal, native app, statistics) is in [`docs/nacrt.md`](docs/nacrt.md) (Slovenian).
+**On the day**
+- Attendance at the assembly point, which becomes the official participant list.
+- The **hunt package** (map, stands, routes, people) is downloaded to every phone while there is still signal.
+- Offline navigation to the stand, left and right neighbour with distance and bearing, and a warning when a beater leaves their route.
+
+**After**
+- Game tally per drive and the leader's report.
+
+The full plan by phases (live positions over LoRa mesh without signal, native app, statistics) is in [`docs/nacrt.md`](docs/nacrt.md) (Slovenian).
 
 ## Architecture
 
