@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Predogledi PR-jev prek GitHub Actions
+
+- **Kaj:** posel *Predogled na Cloudflare* v `.github/workflows/ci.yml`: gradnjo iz CI naloži z `wrangler versions upload --preview-alias pr-<n>` in povezavo zapiše v komentar PR-ja. Cloudflarove gradnje vej (beta `wrangler preview`) izklopljene, ker ne upoštevajo nastavitev gradnje. `account_id` v `app/wrangler.jsonc`.
+- **Zakaj:** preizkus vsakega PR-ja na telefonu pred združitvijo; nastavitve v repozitoriju namesto v nadzorni plošči.
+- **Baza:** brez sprememb.
+- **Kako povrniti:** odstrani posel `predogled` iz `ci.yml`, secret `CLOUDFLARE_API_TOKEN` in variable `VITE_SUPABASE_PUBLISHABLE_KEY` na GitHubu; po želji znova vklopi Builds for Preview branches v Cloudflare.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Objava na Cloudflare Workers
 
 - **Kaj:** `app/wrangler.jsonc` (statične datoteke, usmerjanje SPA, predogledi vej), `app/public/_headers` (predpomnjenje, varnostne glave). Predpomnilnik kart z različico (`karta-v1`, `src/lib/predpomnilnikKarte.ts`): stari se ob zagonu zbriše, paket iz starega predpomnilnika zahteva nov prenos karte. Index.html namesto manjkajoče ploščice ne gre več v predpomnilnik (gumb »Prenesi« in Service Worker). Pravila Service Workerja za `/teren` zožena na višinski model, da zaslon `/teren/<id>` deluje brez signala.

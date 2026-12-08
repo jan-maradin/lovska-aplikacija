@@ -49,14 +49,16 @@ Napake iz baze prevede `lib/napake.ts`; sporočila naših RPC funkcij so že v s
 
 ## Objava (Cloudflare Workers)
 
-Cloudflare Workers Builds zgradi aplikacijo ob vsakem pushu na GitHub:
+Dve poti, obe gradita isto `app/` na Node 20:
 
 | Veja | Ukaz | Naslov |
 |---|---|---|
-| `main` | `npx wrangler deploy` | https://lovska-aplikacija.maradin-jan.workers.dev |
-| druge veje | `npx wrangler preview` | predogled `https://<veja>-lovska-aplikacija.maradin-jan.workers.dev`, povezava v PR |
+| `main` | Cloudflare Workers Builds: `npm run build`, `npx wrangler deploy` | https://lovska-aplikacija.maradin-jan.workers.dev |
+| PR | GitHub Actions (`ci.yml`, posel *Predogled na Cloudflare*): `npx wrangler versions upload --preview-alias pr-<n>` | `https://pr-<n>-lovska-aplikacija.maradin-jan.workers.dev`, povezava v komentarju PR-ja |
 
-- Nastavitve gradnje: root `app`, build `npm run build`, spremenljivke gradnje `NODE_VERSION=20`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (vgradijo se v kodo ob gradnji, zato so *build variables*, ne skrivnosti Workerja).
+- **Cloudflare (main):** Settings → Builds → Production: root `app`, build `npm run build`, deploy `npx wrangler deploy`, build variables `NODE_VERSION=20`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (vgradijo se v kodo ob gradnji). Cloudflarove gradnje vej so izklopljene: njihova beta (`wrangler preview`) ne upošteva nastavitev gradnje.
+- **GitHub (PR):** secret `CLOUDFLARE_API_TOKEN` (predloga *Edit Cloudflare Workers*) in variable `VITE_SUPABASE_PUBLISHABLE_KEY`. Brez njiju CI uspe, predogled pa se preskoči z opozorilom. PR iz forka predogleda nima (nima dostopa do secretov).
+- Predogled je nova *različica* Workerja z vzdevkom; glavnega naslova ne spremeni. Hrani se zadnjih 1000 vzdevkov.
 - `wrangler.jsonc`: statične datoteke iz `dist`, usmerjanje SPA (neznana pot → `index.html`, manjkajoča datoteka → 404).
 - `public/_headers`: predpomnjenje (`/assets` za vedno, karte en dan, `sw.js` vedno svež) in varnostne glave.
 - Supabase → Authentication → URL Configuration mora poznati glavni in predogledne naslove (povezave za povabila, goste in geslo gradi aplikacija iz `window.location.origin`).

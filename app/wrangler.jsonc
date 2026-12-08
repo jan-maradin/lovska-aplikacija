@@ -1,7 +1,10 @@
 // Cloudflare Workers s statičnimi datotekami: objava aplikacije (gradnja: npm run build → dist).
-// Glavni naslov iz veje main, predogled iz vsake druge veje (Workers Builds, »npx wrangler versions upload«).
+// Glavni naslov: Cloudflare Workers Builds ob pushu v main (npx wrangler deploy).
+// Predogled PR-ja: GitHub Actions (.github/workflows/ci.yml, npx wrangler versions upload --preview-alias pr-<n>).
 {
   "name": "lovska-aplikacija",
+  // ni skrivnost; wrangler v CI ga potrebuje, ker žeton ne izbira računa
+  "account_id": "6f3cbc88da1ad5fe5d07ed922430e7a3",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
