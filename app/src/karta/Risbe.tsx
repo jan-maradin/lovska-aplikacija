@@ -12,7 +12,8 @@ import { Dialog } from '@/ui/Dialog'
 import { Gumb } from '@/ui/Gumb'
 import { useObvestila } from '@/ui/Obvestila'
 import { Besedilo, Izbira, Vnos } from '@/ui/Polja'
-import { useKarta } from './Karta'
+import { useJe3D, useKarta } from './Karta'
+import { ikonaPina } from './oznake'
 import { Risanje } from './Risanje'
 import { KlikNaKarto } from './sloji'
 
@@ -59,13 +60,7 @@ export function SlojRisb({ risbe, ob }: { risbe: Risba[]; ob?: (r: Risba) => voi
                   html: `<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:800 14px system-ui;color:${r.barva};text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff">${(r.ime ?? '').replace(/[<>&"]/g, '')}</span>`,
                 }),
               })
-            : L.circleMarker([lat, lng], {
-                radius: 8,
-                color: '#fff',
-                weight: 2.5,
-                fillColor: r.barva,
-                fillOpacity: 1,
-              })
+            : L.marker([lat, lng], { icon: ikonaPina('risba', r.ime ?? '', r.barva) })
       } else {
         sloj = L.geoJSON(r.geom as GeoJSON.GeoJsonObject, { style: slog })
       }
@@ -100,6 +95,7 @@ export function RisbeNaKarti({
   orodjaZgoraj?: boolean
 }) {
   const risbe = useRisbe(cilj)
+  const je3d = useJe3D()
   const [orodje, nastaviOrodje] = useState<Orodje | null>(null)
   const [osnutek, nastaviOsnutek] = useState<Geometrija | null>(null)
   const [odprta, nastaviOdprta] = useState<Risba | null>(null)
@@ -108,7 +104,7 @@ export function RisbeNaKarti({
   return (
     <>
       <SlojRisb risbe={risbe.data ?? []} ob={(r) => !orodje && nastaviOdprta(r)} />
-      {lahkoRise && (
+      {lahkoRise && !je3d && (
         <div
           className={clsx(
             'absolute left-3 z-[1000] flex gap-1 rounded-xl bg-white p-1 shadow-senca',

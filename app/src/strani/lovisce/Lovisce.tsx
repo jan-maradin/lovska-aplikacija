@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Karta } from '@/karta/Karta'
 import { Risanje } from '@/karta/Risanje'
 import { RisbeNaKarti } from '@/karta/Risbe'
+import { BARVE_3D, type Sloji3D } from '@/karta/sloji3d'
 import { KlikNaKarto, latLngTocke, SlojObmocja, SlojTock, type OznakaTocke } from '@/karta/sloji'
 import { dvojina, TIP_TOCKE } from '@/lib/besedila'
 import type { Enums } from '@/lib/database.types'
@@ -135,11 +136,33 @@ function PregledLovisca({
       (tocke.data ?? []).map((t) => ({
         id: t.id,
         polozaj: latLngTocke(t.polozaj),
-        besedilo: t.tip === 'stojisce' || t.tip === 'preza' ? oznakaTocke(t) : TIP_TOCKE[t.tip][0]!,
+        besedilo: t.tip === 'stojisce' || t.tip === 'preza' ? oznakaTocke(t) : (t.ime ?? t.stevilka ?? ''),
         razred: `tip-${t.tip}`,
         naslov: `${TIP_TOCKE[t.tip]} ${oznakaTocke(t)}`,
       })),
     [tocke.data],
+  )
+  const sloji3d = useMemo<Sloji3D>(
+    () => ({
+      tocke: (tocke.data ?? []).map((t) => ({
+        id: t.id,
+        polozaj: latLngTocke(t.polozaj),
+        besedilo: t.tip === 'stojisce' || t.tip === 'preza' ? oznakaTocke(t) : '',
+        barva:
+          t.tip === 'stojisce' || t.tip === 'preza'
+            ? BARVE_3D.stojisce
+            : t.tip === 'zbiralisce'
+              ? BARVE_3D.zbor
+              : '#5d6661',
+        zastava: t.tip === 'zbiralisce',
+      })),
+      crte: [],
+      obmocja: (lovisce.meja?.coordinates ?? []).map((p) => ({
+        obroc: (p[0] ?? []).map(vLatLng),
+        barva: BARVE_3D.meja,
+      })),
+    }),
+    [tocke.data, lovisce.meja],
   )
   const skupine = useMemo(() => {
     const s = new Map<Enums<'tip_tocke'>, StalnaTocka[]>()
@@ -233,7 +256,12 @@ function PregledLovisca({
           </div>
         }
         karta={
-          <Karta className="h-full" ob={(m) => (map.current = m)}>
+          <Karta
+            className="h-full"
+            ob={(m) => (map.current = m)}
+            sloji3d={sloji3d}
+            ob3d={(id) => nacin === 'pregled' && nastaviIzbrano(tocke.data?.find((t) => t.id === id) ?? null)}
+          >
             {nacin !== 'meja' && (
               <SlojObmocja geometrija={lovisce.meja} barva="#ffffff" prilagodi debelina={3} />
             )}

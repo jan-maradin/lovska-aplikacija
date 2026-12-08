@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useSeja } from '@/auth/Seja'
 import { Karta } from '@/karta/Karta'
 import { SlojPogona } from '@/karta/pogon'
+import { BARVE_3D, type Sloji3D } from '@/karta/sloji3d'
 import { opisPoti, SlojPotiGonjacev, type PotGonjaca } from '@/karta/potiGonjacev'
 import { SlojObmocja } from '@/karta/sloji'
 import { oblikujCas } from '@/lib/besedila'
@@ -14,6 +15,7 @@ import {
   oblikujRazdaljo,
   razdalja,
   razdaljaDoCrte,
+  smerProtiPogonu,
   sosedje,
   stranNeba,
   vLatLng,
@@ -110,6 +112,15 @@ export default function Teren() {
   const doZacetka = gps.polozaj && zacetekPoti ? razdalja(gps.polozaj.tocka, zacetekPoti) : null
   const odPoti = gps.polozaj && mojaPotLL.length > 1 ? razdaljaDoCrte(gps.polozaj.tocka, mojaPotLL) : null
 
+  // smer pogleda stojišč: proti potem gonje (posamezne ali skupna) ali sredini območja
+  const tockeGonje = useMemo(
+    () => [
+      ...(pogon?.razporeditev.flatMap((r) => r.pot?.coordinates.map(vLatLng) ?? []) ?? []),
+      ...(pogon?.pot_gonjacev?.coordinates.flat().map(vLatLng) ?? []),
+    ],
+    [pogon],
+  )
+  const obmocjeLL = useMemo(() => pogon?.obmocje?.coordinates[0]?.map(vLatLng) ?? [], [pogon])
   const stojisca = useMemo<StojisceTerena[]>(
     () =>
       linija.map((s) => ({
@@ -123,8 +134,63 @@ export default function Teren() {
                 ? 'desno'
                 : '',
         ime: imena.get(naStojiscu.get(s.id) ?? ''),
+        smer: smerProtiPogonu(s.polozaj, tockeGonje, obmocjeLL),
       })),
-    [linija, fokus, levo, desno, imena, naStojiscu],
+    [linija, fokus, levo, desno, imena, naStojiscu, tockeGonje, obmocjeLL],
+  )
+  const zborLL = useMemo(
+    () => (paket?.lov.zbor_kraj ? vLatLng(paket.lov.zbor_kraj.coordinates) : null),
+    [paket],
+  )
+  const sloji3d = useMemo<Sloji3D>(
+    () => ({
+      tocke: [
+        ...stojisca.map((s) => ({
+          id: s.id,
+          polozaj: s.polozaj,
+          besedilo: s.oznaka,
+          barva: s.razred ? BARVE_3D[s.razred] : BARVE_3D.stojisce,
+          poudarjeno: s.razred === 'jaz',
+        })),
+        ...(zborLL
+          ? [{ id: 'zbor', polozaj: zborLL, besedilo: '', barva: BARVE_3D.zbor, zastava: true }]
+          : []),
+      ],
+      crte: [
+        ...stojisca
+          .filter((s) => s.razred === 'levo' || s.razred === 'desno')
+          .flatMap((s) => {
+            const jaz = stojisca.find((x) => x.razred === 'jaz')
+            return jaz
+              ? [
+                  {
+                    tocke: [jaz.polozaj, s.polozaj],
+                    barva: BARVE_3D[s.razred as 'levo' | 'desno'],
+                    debelina: 0.8,
+                  },
+                ]
+              : []
+          }),
+        ...poti.map((p) => ({
+          tocke: p.pot.coordinates.map(vLatLng),
+          barva: p.vodnikPsa ? BARVE_3D.vodnikPsa : BARVE_3D.gonja,
+          debelina: p.jaz ? 2 : 1.2,
+        })),
+        ...(poti.length
+          ? []
+          : (pogon?.pot_gonjacev?.coordinates ?? []).map((c) => ({
+              tocke: c.map(vLatLng),
+              barva: BARVE_3D.gonja,
+            }))),
+      ],
+      obmocja: obmocjeLL.length ? [{ obroc: obmocjeLL, barva: BARVE_3D.gonja }] : [],
+      fokus: mojaPotLL.length
+        ? [...mojaPotLL, ...stojisca.filter((s) => s.razred).map((s) => s.polozaj)]
+        : stojisca.some((s) => s.razred)
+          ? stojisca.filter((s) => s.razred).map((s) => s.polozaj)
+          : stojisca.map((s) => s.polozaj),
+    }),
+    [stojisca, zborLL, poti, pogon, obmocjeLL, mojaPotLL],
   )
   const ciljTocka: LatLng | null = linija.find((s) => s.id === fokus)?.polozaj ?? null
   const doCilja = gps.polozaj && ciljTocka ? razdalja(gps.polozaj.tocka, ciljTocka) : null
@@ -192,13 +258,19 @@ export default function Teren() {
 
   return (
     <div className="fixed inset-0 bg-[#2b2f2c]">
-      <Karta className="h-full w-full" odmikSpodaj={230}>
+      <Karta
+        className="h-full w-full"
+        odmikSpodaj={230}
+        sloji3d={sloji3d}
+        ob3d={(id) => id !== 'zbor' && izberi(id)}
+      >
         <SlojObmocja geometrija={paket.lovisce?.meja ?? null} />
         {pogon && (
           <SlojPogona
             obmocje={pogon.obmocje}
             potGonjacev={poti.length ? null : pogon.pot_gonjacev}
             smerGonje={pogon.smer_gonje}
+            napis={pogon.ime || `Pogon ${pogon.zap_st}`}
           />
         )}
         <SlojZbora tocka={zbor} />

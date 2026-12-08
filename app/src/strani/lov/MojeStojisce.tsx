@@ -94,7 +94,9 @@ export function MojeStojisce() {
                   <Footprints size={22} />
                 </span>
                 <div>
-                  <div className="text-lg font-bold">{druga.vloga === 'vodnik_psa' ? 'Vodnik psa' : 'Gonjač'}</div>
+                  <div className="text-lg font-bold">
+                    {druga.vloga === 'vodnik_psa' ? 'Vodnik psa' : 'Gonjač'}
+                  </div>
                   <div className="text-sm text-sivo">
                     {(druga.pot as Crta | null)?.type === 'LineString'
                       ? `Tvoja pot: ${opisPoti(druga.pot as Crta)}`
