@@ -84,7 +84,9 @@ export function usePovabila(ld: string | undefined, omogoceno: boolean) {
 export function useNovoPovabilo(ld: string) {
   const odjemalec = useQueryClient()
   return useMutation({
-    mutationFn: async (v: Pick<TablesInsert<'povabilo_clan'>, 'email' | 'vloge'>): Promise<Tables<'povabilo_clan'>> => {
+    mutationFn: async (
+      v: Pick<TablesInsert<'povabilo_clan'>, 'email' | 'vloge'>,
+    ): Promise<Tables<'povabilo_clan'>> => {
       const r = await supabase
         .from('povabilo_clan')
         .insert({ ld_id: ld, ...v })
