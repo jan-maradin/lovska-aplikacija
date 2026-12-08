@@ -3,9 +3,16 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Objava na Cloudflare Workers
+
+- **Kaj:** `app/wrangler.jsonc` (statične datoteke, usmerjanje SPA, predogledi vej), `app/public/_headers` (predpomnjenje, varnostne glave). Predpomnilnik kart z različico (`karta-v1`, `src/lib/predpomnilnikKarte.ts`): stari se ob zagonu zbriše, paket iz starega predpomnilnika zahteva nov prenos karte. Index.html namesto manjkajoče ploščice ne gre več v predpomnilnik (gumb »Prenesi« in Service Worker). Pravila Service Workerja za `/teren` zožena na višinski model, da zaslon `/teren/<id>` deluje brez signala.
+- **Zakaj:** aplikacija na javnem HTTPS naslovu (PWA na telefonu, predogled vsake veje).
+- **Baza:** brez sprememb. V Supabase Auth so dodani naslovi Cloudflare (URL Configuration).
+- **Kako povrniti:** Cloudflare → Deployments → Rollback; v repozitoriju `git revert`. Ob povrnitvi kode se predpomnilnik spet imenuje `karta`, telefoni prenesejo karto znova.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Urejen repozitorij
 
-- **Kaj:** dokumenti v `docs/` (`NACRT.md` → `docs/nacrt.md`, `SHEMA-FAZA1.md` → `docs/shema-faza1.md`, `demo-lovska-aplikacija.md` → `docs/kontekst-demo.md`, `PRENOS.md` → `docs/podatki-karte-prenos.md`, `NOCNO-POROCILO.md` → `docs/arhiv/`); nov README s skladom, `docs/arhitektura.md`, `docs/podatki-karte.md`, `CONTRIBUTING.md`; v `.github/` predloge PR in issue, `CODEOWNERS`, Dependabot. Nastavitve GitHuba: samo squash merge, izbris vej po združitvi, zaščita `main` (zelen CI). Oznaka `v0.1.0-faza1`, veje `faza1/*` izbrisane.
+- **Kaj:** dokumenti v `docs/` (`NACRT.md` → `docs/nacrt.md`, `SHEMA-FAZA1.md` → `docs/shema-faza1.md`, `demo-lovska-aplikacija.md` → `docs/kontekst-demo.md`, `PRENOS.md` → `docs/podatki-karte-prenos.md`, `NOCNO-POROCILO.md` → `docs/arhiv/`); nov README s skladom, `docs/arhitektura.md`, `docs/podatki-karte.md`, `CONTRIBUTING.md`; v `.github/` predloge PR in issue, `CODEOWNERS`, Dependabot. Nastavitve GitHuba: samo squash merge, izbris vej po združitvi. Zaščita `main` ni na voljo (zasebni repozitorij brez GitHub Pro). Oznaka `v0.1.0-faza1`, veje `faza1/*` izbrisane.
 - **Zakaj:** pregleden repozitorij: jasno, kaj se uporablja kje in kako se dela.
 - **Baza:** brez sprememb. Stari vnosi spodaj omenjajo prejšnja imena datotek.
 - **Kako povrniti:** `git revert` squash commita; veje `faza1/*` obnoviš iz oznake ali s strani PR-ja (Restore branch); nastavitve v Settings → General / Branches.

@@ -6,7 +6,7 @@
 - Aplikacija teče le lokalno.
 
 ## Naslednji koraki
-- Objava na Cloudflare Pages (glavni naslov + predogled vsakega PR) in nastavitve Auth URL v Supabase.
+- Objava na Cloudflare Workers (glavni naslov + predogled vsake veje) in nastavitve Auth URL v Supabase.
 - Preizkus na telefonu: namestitev PWA, prenos na zboru, delo brez signala, GPS.
 - CAPTCHA (Turnstile) pred deljenjem povezave drugim.
 

@@ -46,3 +46,20 @@ tests/         integracijski testi in pomočniki
 ```
 
 Napake iz baze prevede `lib/napake.ts`; sporočila naših RPC funkcij so že v slovenščini.
+
+## Objava (Cloudflare Workers)
+
+Cloudflare Workers Builds zgradi aplikacijo ob vsakem pushu na GitHub:
+
+| Veja | Ukaz | Naslov |
+|---|---|---|
+| `main` | `npx wrangler deploy` | https://lovska-aplikacija.maradin-jan.workers.dev |
+| druge veje | `npx wrangler preview` | predogled `https://<veja>-lovska-aplikacija.maradin-jan.workers.dev`, povezava v PR |
+
+- Nastavitve gradnje: root `app`, build `npm run build`, spremenljivke gradnje `NODE_VERSION=20`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (vgradijo se v kodo ob gradnji, zato so *build variables*, ne skrivnosti Workerja).
+- `wrangler.jsonc`: statične datoteke iz `dist`, usmerjanje SPA (neznana pot → `index.html`, manjkajoča datoteka → 404).
+- `public/_headers`: predpomnjenje (`/assets` za vedno, karte en dan, `sw.js` vedno svež) in varnostne glave.
+- Supabase → Authentication → URL Configuration mora poznati glavni in predogledne naslove (povezave za povabila, goste in geslo gradi aplikacija iz `window.location.origin`).
+- **Povrnitev:** Cloudflare → Workers → `lovska-aplikacija` → Deployments → prejšnja različica → *Rollback*. Baze povrnitev ne spremeni.
+- **Baza je skupna** lokalnemu razvoju, predogledom in glavnemu naslovu: migracije v PR-ju so le aditivne ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+- **Nova karta:** povečaj `IME_PREDPOMNILNIKA_KARTE` v `src/lib/predpomnilnikKarte.ts`; telefoni nato stare ploščice zbrišejo in ponudijo nov prenos.

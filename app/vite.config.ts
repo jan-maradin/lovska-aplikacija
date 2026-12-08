@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { IME_PREDPOMNILNIKA_KARTE } from './src/lib/predpomnilnikKarte'
 import { kartaIzDema } from './vite-karta'
 
 // workbox-build zahteva Node 18+; lokalni Node 16 zgradi aplikacijo brez service workerja (CI teče na Node 20).
@@ -40,13 +41,31 @@ export default defineConfig({
           globPatterns: ['**/*.{js,css,html,svg,woff2}'],
           globIgnores: ['karta/**'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/karta\//, /^\/teren\//],
+          // /teren/<id> je zaslon aplikacije (mora dobiti index.html tudi brez signala),
+          // /teren/teren_sirse.* pa višinski model za 3D. Zato so pravila za /teren ozka.
+          navigateFallbackDenylist: [/^\/karta\//, /^\/teren\/teren_sirse\./],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
             {
-              urlPattern: ({ url }) => url.pathname.startsWith('/karta/') || url.pathname.startsWith('/teren/'),
+              // Workbox funkcije prepiše v sw.js kot besedilo: brez sklicev na zunanje uvoze.
+              urlPattern: ({ url, request }) =>
+                request.destination !== 'document' &&
+                (url.pathname.startsWith('/karta/') || url.pathname.startsWith('/teren/teren_sirse.')),
               handler: 'CacheFirst',
-              options: { cacheName: 'karta', expiration: { maxEntries: 3000 } },
+              options: {
+                cacheName: IME_PREDPOMNILNIKA_KARTE,
+                expiration: { maxEntries: 3000 },
+                plugins: [
+                  {
+                    // index.html namesto manjkajoče ploščice ne sme v predpomnilnik
+                    // (gumb »Prenesi« uporablja strožjo jeVeljavnaPloscica iz src/lib/predpomnilnikKarte.ts)
+                    cacheWillUpdate: async ({ response }) => {
+                      const vrsta = (response.headers.get('content-type') ?? '').toLowerCase()
+                      return response.ok && !vrsta.startsWith('text/html') ? response : null
+                    },
+                  },
+                ],
+              },
             },
           ],
         },

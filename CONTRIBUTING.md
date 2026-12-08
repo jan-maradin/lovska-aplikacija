@@ -2,7 +2,7 @@
 
 ## Veje in PR-ji
 
-- `main` je vedno zelen in objavljen (Cloudflare Pages). Neposrednih pushov ni; vse gre prek PR-ja z zelenim CI.
+- `main` je vedno zelen in objavljen (Cloudflare Workers). Neposrednih pushov ni; vse gre prek PR-ja z zelenim CI. (GitHub zaščite vej za zasebni repozitorij brez plačljivega paketa ne ponuja, zato je to dogovor, ne tehnična omejitev.)
 - Veja na spremembo: `vrsta/kratek-opis`, npr. `funkcija/sos-gumb`, `popravek/razdalja-sosedov`.
 
   | Vrsta | Za |
@@ -13,7 +13,7 @@
   | `urejanje/` | dokumentacijo, strukturo, preimenovanja brez spremembe vedenja |
   | `baza/` | migracijo brez sprememb aplikacije |
 
-- En PR = ena zaokrožena sprememba. Opis po predlogi (Kaj, Zakaj, Kako preverjeno, Baza). Vsak PR dobi predogled na Cloudflare Pages za preizkus na telefonu.
+- En PR = ena zaokrožena sprememba. Opis po predlogi (Kaj, Zakaj, Kako preverjeno, Baza). Vsaka veja dobi predogledni naslov na Cloudflare za preizkus na telefonu.
 - Združevanje: **squash merge**, naslov PR-ja postane commit v `main`. Veja se po združitvi samodejno izbriše.
 
 ## Commiti

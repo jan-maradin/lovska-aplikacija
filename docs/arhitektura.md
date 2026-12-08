@@ -12,7 +12,7 @@ Kratek pregled, kako so deli povezani in zakaj. Podrobnosti baze (tabele, vse po
 | RPC (`security definer`) | postopki, ki morajo biti atomarni ali skriti pred odjemalcem: žreb, vabila, gostje, prisotnost, zaklep poročila |
 | Service Worker + Cache Storage | lupina aplikacije (precache) in ploščice karte (predpomnilnik kart) |
 | IndexedDB | paket lova (en JSON), prenesen na zboru |
-| Cloudflare Pages | gradnja in objava ob pushu; predogled za vsak PR |
+| Cloudflare Workers (statične datoteke) | gradnja in objava ob pushu (`main` → glavni naslov, druge veje → predogled); usmerjanje SPA; glave v `_headers` |
 
 ## Tokovi podatkov
 
