@@ -33,7 +33,7 @@ export default function GostDomov() {
       ) : vidni.length ? (
         <div className="grid gap-3 md:grid-cols-2">
           {vidni.map((u) => (
-            <KarticaLova key={u.id} {...u.lov!} prijavljenih={0} />
+            <KarticaLova key={u.id} {...u.lov!} />
           ))}
         </div>
       ) : (

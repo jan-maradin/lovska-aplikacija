@@ -8,7 +8,7 @@ export function Zavihki({
   zavihki: readonly { do: string; oznaka: string; konec?: boolean; stevilo?: number }[]
 }) {
   return (
-    <nav className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Razdelki">
+    <nav className="-mx-4 mb-5 overflow-x-auto print:hidden px-4 sm:mx-0 sm:px-0" aria-label="Razdelki">
       <div className="flex min-w-max gap-1 border-b border-rob">
         {zavihki.map((z) => (
           <NavLink

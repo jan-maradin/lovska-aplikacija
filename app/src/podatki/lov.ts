@@ -211,7 +211,10 @@ export function usePovabi(lov: string) {
   const osvezi = useOsvezi(lov)
   return useMutation({
     mutationFn: async (profili: string[]) => {
-      const r = await supabase.from('udelezba').insert(profili.map((p) => ({ lov_id: lov, profil_id: p })))
+      const r = await supabase.from('udelezba').insert(
+        profili.map((p) => ({ lov_id: lov, profil_id: p })),
+        { defaultToNull: false },
+      )
       if (r.error) throw r.error
     },
     onSuccess: osvezi,
@@ -295,9 +298,10 @@ export function useNastaviStojisca(lov: string) {
         .map((s, i) => ({ ...s, zaporedje: i }))
         .filter((s) => !s.stalna_tocka_id || !ze.has(s.stalna_tocka_id))
       if (nova.length) {
-        const r = await supabase
-          .from('stojisce_pogona')
-          .insert(nova.map((s) => ({ ...s, pogon_id: v.pogon })))
+        const r = await supabase.from('stojisce_pogona').insert(
+          nova.map((s) => ({ ...s, pogon_id: v.pogon })),
+          { defaultToNull: false },
+        )
         if (r.error) throw r.error
       }
       // vrstni red na liniji (za leve in desne sosede)

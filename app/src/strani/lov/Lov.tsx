@@ -25,7 +25,7 @@ export function useLovKontekst(): KontekstLova {
 
 export default function Lov() {
   const { id = '' } = useParams()
-  const { uporabnik } = useSeja()
+  const { uporabnik, jeAnonimen } = useSeja()
   const { jeVodstvo, ld } = useAktivnaLd()
   const lov = useLov(id)
   const udelezba = useUdelezba(id)
@@ -53,7 +53,7 @@ export default function Lov() {
   return (
     <>
       <GlavaStrani
-        nazaj={{ do: '/lovi', oznaka: 'Lovi' }}
+        nazaj={jeAnonimen ? { do: '/gost', oznaka: 'Moji lovi' } : { do: '/lovi', oznaka: 'Lovi' }}
         nadnaslov={
           <span className="flex items-center gap-2 normal-case tracking-normal">
             <ZnackaStanja stanje={l.stanje} />
@@ -65,6 +65,7 @@ export default function Lov() {
       <Zavihki
         zavihki={[
           { do: pot, oznaka: 'Pregled', konec: true },
+          { do: `${pot}/karta`, oznaka: 'Karta' },
           { do: `${pot}/pogoni`, oznaka: 'Pogoni', stevilo: kontekst.pogoni.length },
           {
             do: `${pot}/udelezenci`,
@@ -75,6 +76,7 @@ export default function Lov() {
             ? [{ do: `${pot}/razporeditev`, oznaka: 'Razporeditev' }]
             : []),
           ...(jeVodstvoLova && prihodnji ? [{ do: `${pot}/zbor`, oznaka: 'Zbor' }] : []),
+          ...(moja || jeVodstvoLova ? [{ do: `${pot}/odstrel`, oznaka: 'Odstrel' }] : []),
           ...(jeVodstvoLova || l.stanje === 'koncan' ? [{ do: `${pot}/porocilo`, oznaka: 'Poročilo' }] : []),
         ]}
       />

@@ -14,6 +14,8 @@ export function BrezSignala() {
   const obvestila = useObvestila()
   if (!moja && !jeVodstvoLova) return null
   const teče = prenos.faza === 'podatki' || prenos.faza === 'karta'
+  // podatke stran osveži sama; »preneseno« je šele, ko je na telefonu tudi karta
+  const kartaPrenesena = !!shranjen && shranjen.ploscic > 0
   return (
     <Kartica className="overflow-hidden">
       <KarticaGlava
@@ -21,13 +23,13 @@ export function BrezSignala() {
         opis="Prenesi lov in karto na telefon, dokler imaš signal ali Wi-Fi na zboru."
       />
       <div className="space-y-3 p-4 sm:p-5">
-        {shranjen && (
+        {kartaPrenesena ? (
           <div className="flex items-center gap-2 text-sm font-semibold text-gozd-700">
             <CheckCircle2 size={18} /> Preneseno ob {oblikujCas(shranjen.preneseno)}
-            {shranjen.ploscic > 0 && (
-              <span className="font-normal text-sivo">· {shranjen.ploscic} kosov karte</span>
-            )}
+            <span className="font-normal text-sivo">· {shranjen.ploscic} kosov karte</span>
           </div>
+        ) : (
+          shranjen && <p className="text-sm text-sivo">Podatki lova so shranjeni, karta še ni prenesena.</p>
         )}
         {prenos.faza === 'karta' && (
           <div aria-live="polite">
@@ -48,7 +50,7 @@ export function BrezSignala() {
         {prenos.faza === 'napaka' && <Opozorilo>{sporociloNapake(prenos.napaka)}</Opozorilo>}
         <div className="grid gap-2 sm:grid-cols-2">
           <Gumb
-            vrsta={shranjen ? 'sekundarni' : 'zeleni'}
+            vrsta={kartaPrenesena ? 'sekundarni' : 'zeleni'}
             ikona={<CloudDownload size={18} />}
             nalaga={teče}
             onClick={() =>
@@ -57,7 +59,7 @@ export function BrezSignala() {
                 .catch(() => undefined)
             }
           >
-            {shranjen ? 'Posodobi' : 'Prenesi za brez signala'}
+            {kartaPrenesena ? 'Posodobi' : 'Prenesi za brez signala'}
           </Gumb>
           <GumbPovezava to={`/teren/${lov.id}`} vrsta="primarni" ikona={<Map size={18} />}>
             Odpri teren

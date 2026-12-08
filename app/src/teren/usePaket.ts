@@ -16,15 +16,18 @@ export function usePaket(lov: string) {
 
   useEffect(() => {
     let ziv = true
-    preberiPaket(lov).then((p) => {
-      if (!ziv) return
-      nastaviShranjen(p ?? null)
-      // ob signalu tiho osveži podatke (razporeditev se lahko spremeni po žrebu)
-      if (navigator.onLine)
-        prenesiPodatke(lov, p?.ploscic ?? 0)
-          .then((nov) => ziv && nastaviShranjen(nov))
-          .catch(() => undefined)
-    })
+    preberiPaket(lov)
+      // brez IndexedDB (zasebni način) ni shranjenega paketa; aplikacija dela naprej s signalom
+      .catch(() => undefined)
+      .then((p) => {
+        if (!ziv) return
+        nastaviShranjen(p ?? null)
+        // ob signalu tiho osveži podatke (razporeditev se lahko spremeni po žrebu)
+        if (navigator.onLine)
+          prenesiPodatke(lov, p?.ploscic ?? 0)
+            .then((nov) => ziv && nastaviShranjen(nov))
+            .catch(() => undefined)
+      })
     return () => {
       ziv = false
     }

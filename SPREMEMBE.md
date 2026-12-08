@@ -3,6 +3,12 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Spletna aplikacija faze 1
+
+- **Kaj:** `app/` (Vite, React, TypeScript, Supabase, Leaflet): prijava, LD in člani, lovišče, lovi s pogoni, vabila in gostje, zbor in razporeditev z žrebom, teren brez signala (PWA), risbe, odstrel, poročilo. CI na GitHubu.
+- **Zakaj:** faza 1 iz `NACRT.md`.
+- **Baza:** brez novih migracij (samo branje in zapisi prek RLS).
+- **Kako povrniti:** PR-ji #2–#8 niso združeni; povrnitev = ne združiti ali `git revert` združitvenega commita.
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Pravice na tabelah
 
 - **Kaj:** migracija `20261208060702_faza1_05_pravice`: `authenticated` dobi SELECT/INSERT/UPDATE/DELETE na tabelah v `public` (vrstice še vedno omejuje RLS), odvzet mu je TRUNCATE (obide RLS), REFERENCES in TRIGGER; enako za prihodnje tabele.
