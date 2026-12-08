@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarDays, TicketX } from 'lucide-react'
+import { CalendarDays, TicketX, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PostavitevPrijave } from '@/auth/PostavitevPrijave'
@@ -66,10 +66,48 @@ function Neveljavno({ zaprt }: { zaprt?: boolean }) {
   )
 }
 
+/**
+ * V brskalniku je prijavljen član (npr. vodja, ki preizkuša povezavo). Povezava je za goste,
+ * zato ponudimo izbiro: odpri lov s svojim računom ali se odjavi in nadaljuj kot gost.
+ */
+function PrijavljenClan({ ime, lov, odjava }: { ime: string; lov: string; odjava: () => Promise<void> }) {
+  const navigiraj = useNavigate()
+  const [odjavljam, nastaviOdjavljam] = useState(false)
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 rounded-2xl bg-pesek-50 p-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-besedilo text-white">
+          <UserRound size={19} />
+        </span>
+        <div className="min-w-0 text-sm">
+          <div className="font-semibold">Prijavljen si kot {ime}</div>
+          <div className="text-sivo">Ta povezava je za goste in gonjače brez računa.</div>
+        </div>
+      </div>
+      <Gumb polna velikost="lg" vrsta="zeleni" onClick={() => navigiraj(`/lov/${lov}`, { replace: true })}>
+        Odpri lov s svojim računom
+      </Gumb>
+      <Gumb
+        polna
+        velikost="lg"
+        vrsta="sekundarni"
+        nalaga={odjavljam}
+        onClick={async () => {
+          nastaviOdjavljam(true)
+          await odjava()
+          nastaviOdjavljam(false)
+        }}
+      >
+        Odjavi se in nadaljuj kot gost
+      </Gumb>
+    </div>
+  )
+}
+
 /** Gost ali gonjač brez računa: povezava ali QR vodje lova. */
 export function Pridruzi() {
   const { zeton = '' } = useParams()
-  const { seja, profil } = useSeja()
+  const { seja, profil, jeAnonimen, odjava } = useSeja()
   const info = useLovPoZetonu(zeton)
   const navigiraj = useNavigate()
   const [v, nastavi] = useState({ ime: '', telefon: '', vloga: 'gonjac' as Enums<'vloga_lova'> })
@@ -79,7 +117,7 @@ export function Pridruzi() {
       return obvezno(
         await supabase.rpc('pridruzi_se_lovu', {
           p_zeton: zeton,
-          p_ime: v.ime.trim() || `${profil?.ime ?? ''} ${profil?.priimek ?? ''}`.trim(),
+          p_ime: v.ime.trim(),
           p_telefon: v.telefon.trim() || undefined,
           p_vloga: v.vloga,
         }),
@@ -96,6 +134,25 @@ export function Pridruzi() {
     e.preventDefault()
     pridruzi.mutate()
   }
+
+  if (seja && !jeAnonimen)
+    return (
+      <PostavitevPrijave naslov="Povezava za goste">
+        <div className="space-y-4">
+          <GlavaLova
+            naziv={info.data.naziv}
+            datum={info.data.datum}
+            zbor={info.data.zbor_cas}
+            ld={info.data.ld_ime}
+          />
+          <PrijavljenClan
+            ime={`${profil?.ime ?? ''} ${profil?.priimek ?? ''}`.trim() || (seja.user.email ?? 'član')}
+            lov={info.data.lov_id}
+            odjava={odjava}
+          />
+        </div>
+      </PostavitevPrijave>
+    )
 
   return (
     <PostavitevPrijave
@@ -115,7 +172,7 @@ export function Pridruzi() {
           autoComplete="name"
           value={v.ime}
           onChange={(e) => nastavi({ ...v, ime: e.target.value })}
-          obvezno={!profil?.ime}
+          obvezno
         />
         <Vnos
           oznaka="Telefon"
@@ -144,7 +201,7 @@ export function Pridruzi() {
           velikost="lg"
           vrsta="zeleni"
           nalaga={pridruzi.isPending}
-          disabled={!v.ime.trim() && !profil?.ime}
+          disabled={!v.ime.trim()}
         >
           Pridruži se
         </Gumb>
@@ -156,7 +213,7 @@ export function Pridruzi() {
 /** Gost, ki ga je dodal član: osebna povezava prevzame pripravljeno udeležbo. */
 export function Prevzem() {
   const { zeton = '' } = useParams()
-  const { seja } = useSeja()
+  const { seja, profil, jeAnonimen, odjava } = useSeja()
   const info = useLovPoZetonu(zeton)
   const navigiraj = useNavigate()
   const prevzemi = useMutation({
@@ -169,6 +226,8 @@ export function Prevzem() {
 
   if (info.isLoading) return <NalaganjeStrani />
   if (!info.data || info.data.vrsta !== 'prevzem') return <Neveljavno />
+  // prijavljen član bi gostovo udeležbo prevzel zase
+  const clan = !!seja && !jeAnonimen
 
   return (
     <PostavitevPrijave
@@ -183,7 +242,13 @@ export function Prevzem() {
           ld={info.data.ld_ime}
         />
         {prevzemi.error && <Opozorilo>{sporociloNapake(prevzemi.error)}</Opozorilo>}
-        {info.data.odprt ? (
+        {clan ? (
+          <PrijavljenClan
+            ime={`${profil?.ime ?? ''} ${profil?.priimek ?? ''}`.trim() || (seja.user.email ?? 'član')}
+            lov={info.data.lov_id}
+            odjava={odjava}
+          />
+        ) : info.data.odprt ? (
           <Gumb
             polna
             velikost="lg"

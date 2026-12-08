@@ -297,4 +297,15 @@ export function napolni() {
   PODATKI.porocilo = []
   PODATKI.risba = []
   RPC.povabilo_info = [{ ld_ime: 'LD Testna dolina', vloge: ['clan'], veljavno: true }]
+  RPC.lov_po_zetonu = [
+    {
+      lov_id: 'lov-1',
+      naziv: 'Skupni lov na prašiča',
+      datum: '2027-01-09',
+      zbor_cas: '07:30',
+      ld_ime: 'LD Testna dolina',
+      vrsta: 'gost',
+      odprt: true,
+    },
+  ]
 }
