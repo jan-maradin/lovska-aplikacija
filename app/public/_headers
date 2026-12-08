@@ -1,0 +1,29 @@
+# Glave za Cloudflare (statične datoteke). Za HTML ni pravila: Cloudflare ga vedno preveri znova.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=()
+
+# Vite doda hash v ime, zato se vsebina pod istim imenom nikoli ne spremeni.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Karte in višinski model nimajo hasha v imenu: en dan, nato preverba.
+# Delo brez signala ne potrebuje dolgega HTTP predpomnjenja (Service Worker hrani svoj izvod).
+/karta/*
+  Cache-Control: public, max-age=86400
+
+/teren/teren_sirse.json
+  Cache-Control: public, max-age=86400
+
+/teren/teren_sirse.b64.txt
+  Cache-Control: public, max-age=86400
+
+# Service Worker mora biti vedno svež, sicer telefon ne izve za novo različico.
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache

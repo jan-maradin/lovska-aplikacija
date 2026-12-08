@@ -24,6 +24,7 @@
     "scripts",
     "tests/odjemalci.ts",
     "tests/**/*.integracija.test.ts",
-    "src/lib/database.types.ts"
+    "src/lib/database.types.ts",
+    "src/lib/predpomnilnikKarte.ts"
   ]
 }

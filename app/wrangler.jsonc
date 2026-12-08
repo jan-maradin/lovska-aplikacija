@@ -1,0 +1,13 @@
+// Cloudflare Workers s statičnimi datotekami: objava aplikacije (gradnja: npm run build → dist).
+// Glavni naslov iz veje main, predogled iz vsake druge veje (Workers Builds, »npx wrangler versions upload«).
+{
+  "name": "lovska-aplikacija",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // navigacija na neznano pot (npr. /lov/<id>) dobi index.html; manjkajoča datoteka (ploščica) pa 404
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}

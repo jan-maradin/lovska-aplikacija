@@ -13,7 +13,7 @@ Aplikacija za organizacijo skupnih lovov in pogonov v lovskih družinah: loviš�
  │   ├─ Service Worker: lupina + karte (Cache Storage)      ├─ Auth (e-pošta, anonimni gostje)
  │   └─ IndexedDB: paket lova za brez signala               ├─ Postgres + PostGIS, RLS na vseh tabelah
  │                                                          ├─ RPC funkcije (žreb, vabila, paket lova …)
- └─ statične datoteke ◄─ Cloudflare Pages ◄─ GitHub         └─ Storage (fotografije)
+ └─ statične datoteke ◄─ Cloudflare Workers ◄─ GitHub       └─ Storage (fotografije)
                           (gradnja ob vsakem pushu)
 ```
 
@@ -38,7 +38,7 @@ Podrobno (tokovi podatkov, model pravic, odločitve): [docs/arhitektura.md](docs
 | **dnd-kit** | razporeditev na stojišča s povleci in spusti (tudi dotik) | `app/src/strani/lov/Razporeditev.tsx` |
 | **Vitest + Testing Library** | enotski in dimni testi, integracijski testi RLS | `app/src/**/*.test.ts*`, `app/tests/` |
 | **GitHub Actions** | tipi, lint, testi in gradnja na vsakem PR | `.github/workflows/ci.yml` |
-| **Cloudflare Pages** | objava in predogled vsakega PR | gradi `app/` na Node 20 |
+| **Cloudflare Workers (statične datoteke)** | objava `main` in predogled vsake veje, glave za predpomnjenje | `app/wrangler.jsonc`, `app/public/_headers` |
 
 ## Zgradba repozitorija
 

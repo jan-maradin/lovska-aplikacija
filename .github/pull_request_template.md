@@ -9,7 +9,7 @@
 ## Kako preverjeno
 
 - [ ] `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` (CI zelen)
-- [ ] V brskalniku na predogledu Cloudflare Pages (telefon / računalnik)
+- [ ] V brskalniku na predogledu Cloudflare (povezava v komentarju bota) (telefon / računalnik)
 - [ ] Integracijski testi RLS (`npm run test:integracija`), če se spremeni baza
 
 ## Baza in migracije

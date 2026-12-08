@@ -1,8 +1,25 @@
 // Paket lova za delo brez signala: podatki v IndexedDB, ploščice karte v Cache Storage.
 import { del, get, set } from 'idb-keyval'
+import {
+  IME_PREDPOMNILNIKA_KARTE,
+  PREDPONA_PREDPOMNILNIKA_KARTE,
+  jeVeljavnaPloscica,
+  uskladiSPredpomnilnikom,
+} from './predpomnilnikKarte'
 import { supabase } from './supabase'
 
-export const IME_PREDPOMNILNIKA_KARTE = 'karta'
+export { IME_PREDPOMNILNIKA_KARTE, jeVeljavnaPloscica }
+
+/** Zbriše predpomnilnike kart prejšnjih različic (ob zagonu aplikacije). */
+export async function pocistiStareKarte(): Promise<void> {
+  if (!('caches' in window)) return
+  const imena = await caches.keys()
+  await Promise.all(
+    imena
+      .filter((i) => i.startsWith(PREDPONA_PREDPOMNILNIKA_KARTE) && i !== IME_PREDPOMNILNIKA_KARTE)
+      .map((i) => caches.delete(i)),
+  )
+}
 
 export type PaketLova = {
   verzija: number
@@ -69,12 +86,19 @@ export type PaketLova = {
   risbe: unknown[]
 }
 
-export type ShranjenPaket = { paket: PaketLova; preneseno: string; ploscic: number }
+export type ShranjenPaket = {
+  paket: PaketLova
+  preneseno: string
+  ploscic: number
+  /** V kateri predpomnilnik so bile shranjene ploščice (glej IME_PREDPOMNILNIKA_KARTE). */
+  predpomnilnik?: string
+}
 
 const kljuc = (lov: string) => `paket:${lov}`
 
 export async function preberiPaket(lov: string): Promise<ShranjenPaket | undefined> {
-  return get<ShranjenPaket>(kljuc(lov))
+  const shranjen = await get<ShranjenPaket>(kljuc(lov))
+  return shranjen && uskladiSPredpomnilnikom(shranjen)
 }
 
 export async function izbrisiPaket(lov: string): Promise<void> {
@@ -90,6 +114,7 @@ export async function prenesiPodatke(lov: string, ploscic = 0): Promise<Shranjen
     paket: data as unknown as PaketLova,
     preneseno: new Date().toISOString(),
     ploscic,
+    predpomnilnik: IME_PREDPOMNILNIKA_KARTE,
   }
   await set(kljuc(lov), shranjen)
   return shranjen
@@ -110,7 +135,7 @@ export async function prenesiKarto(
       try {
         if (!(await cache.match(url))) {
           const odgovor = await fetch(url)
-          if (odgovor.ok) {
+          if (jeVeljavnaPloscica(odgovor)) {
             await cache.put(url, odgovor)
             shranjeno++
           }
