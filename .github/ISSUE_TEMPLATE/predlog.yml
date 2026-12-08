@@ -1,0 +1,20 @@
+name: Predlog
+description: Nova funkcija ali izboljšava
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Kateri problem rešuje
+      description: Kdo (vodja, strelec, gonjač, gost) in v katerem trenutku lova.
+    validations:
+      required: true
+  - type: textarea
+    id: predlog
+    attributes:
+      label: Predlog
+  - type: dropdown
+    id: faza
+    attributes:
+      label: Faza
+      options: [Faza 1 (MVP), Faza 2, Faza 3, Ne vem]

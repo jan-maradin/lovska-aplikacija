@@ -1,56 +1,73 @@
-# Demo: reliefni pogled za skupni lov
+# Skupni lov
 
-Vizualni prototip za pogovor z lovci (glej `demo-lovska-aplikacija.md`). Načrt funkcionalnosti za organizacijo skupnih lovov je v `NACRT.md`.
+Aplikacija za organizacijo skupnih lovov in pogonov v lovskih družinah: lovišče in stojišča na LiDAR karti, vabila in gostje, žreb stojišč, pot vsakega gonjača in delo v gozdu brez signala.
 
-## Platforma
+> Stanje: **faza 1 (MVP)** je zgrajena, cilj so pogoni januarja 2027. To je demo za preizkušanje, ne produkcija.
+> Načrt po fazah: [docs/nacrt.md](docs/nacrt.md) · stanje in odprto: [STANJE.md](STANJE.md) · dnevnik sprememb: [SPREMEMBE.md](SPREMEMBE.md)
 
-Zdaj je to **spletna aplikacija** (HTML, Leaflet, Three.js), ker sva na začetku in je tako najhitreje. Ko bo potreben GPS v ozadju, Bluetooth do LoRa naprav in zanesljivo delovanje brez signala, bo sledila **nativna aplikacija** (Android, iOS). Spletni del ostane za pripravo lova na računalniku.
+## Arhitektura
 
-## Zagon
-
-```powershell
-python -m http.server 8765 --directory demo
+```
+ Brskalnik / nameščena PWA (telefon)
+ ├─ React aplikacija (app/)                    ─ HTTPS ─►  Supabase
+ │   ├─ Service Worker: lupina + karte (Cache Storage)      ├─ Auth (e-pošta, anonimni gostje)
+ │   └─ IndexedDB: paket lova za brez signala               ├─ Postgres + PostGIS, RLS na vseh tabelah
+ │                                                          ├─ RPC funkcije (žreb, vabila, paket lova …)
+ └─ statične datoteke ◄─ Cloudflare Pages ◄─ GitHub         └─ Storage (fotografije)
+                          (gradnja ob vsakem pushu)
 ```
 
-Nato v brskalniku odpri http://localhost:8765. Dvoklik na `index.html` ne deluje, ker brskalnik iz `file://` ne naloži slik in podatkov.
+Podrobno (tokovi podatkov, model pravic, odločitve): [docs/arhitektura.md](docs/arhitektura.md).
 
-**Na telefonu (isto Wi‑Fi omrežje):**
+## Sklad: kaj, zakaj, kje
 
-```powershell
-python -m http.server 8765 --directory demo --bind 0.0.0.0
+| Tehnologija | Zakaj | Kje |
+|---|---|---|
+| **Vite + React 18 + TypeScript (strogo)** | hiter razvoj, tipi iz baze | `app/` |
+| **Tailwind CSS** | dosleden videz iz žetonov dema (barve, razmiki) | `app/tailwind.config.js`, `app/src/ui/` |
+| **TanStack Query** | predpomnjenje in osveževanje podatkov iz Supabase | `app/src/podatki/` |
+| **Supabase Auth** | prijava z e-pošto, anonimna prijava gostov in gonjačev | `app/src/auth/`, `app/src/strani/gost/` |
+| **Postgres + PostGIS** | geometrija lovišč, pogonov, stojišč in poti | `supabase/migrations/` |
+| **Row Level Security** | pravice v bazi (vodja, član, gost), ne v aplikaciji | `supabase/migrations/*_02_rls.sql`, shema `zasebno` |
+| **RPC funkcije** | atomarni postopki: žreb, vabila, prisotnost, paket lova | `supabase/migrations/*_03_rpc.sql` |
+| **Supabase Storage** | fotografije stalnih točk | bucket `fotografije` |
+| **Leaflet + Geoman** | 2D karta, risanje meja, pogonov in poti | `app/src/karta/` |
+| **three.js** | 3D pogled terena z višinskim modelom | `app/src/karta/Teren3D.tsx` |
+| **LiDAR podlage (GURS CLSS)** | relief, ortofoto, gozd, plastnice | `demo/karta/`, izdelava v `priprava/` |
+| **Workbox (vite-plugin-pwa) + IndexedDB** | aplikacija in karte delujejo brez signala | `app/vite.config.ts`, `app/src/lib/paket.ts` |
+| **dnd-kit** | razporeditev na stojišča s povleci in spusti (tudi dotik) | `app/src/strani/lov/Razporeditev.tsx` |
+| **Vitest + Testing Library** | enotski in dimni testi, integracijski testi RLS | `app/src/**/*.test.ts*`, `app/tests/` |
+| **GitHub Actions** | tipi, lint, testi in gradnja na vsakem PR | `.github/workflows/ci.yml` |
+| **Cloudflare Pages** | objava in predogled vsakega PR | gradi `app/` na Node 20 |
+
+## Zgradba repozitorija
+
+```
+app/        spletna aplikacija (glej app/README.md)
+supabase/   migracije (vir resnice za bazo), testi RLS, čakajoče migracije
+demo/       prvotni vizualni prototip in podatki karte, ki jih uporablja tudi app/
+priprava/   Python skripte za izdelavo karte iz LiDAR (docs/podatki-karte.md)
+docs/       načrt, shema baze, arhitektura, kontekst, arhiv
+.github/    CI, predloge za PR in issue, Dependabot
 ```
 
-Na telefonu odpri `http://<IP računalnika>:8765`. IP izpiše ukaz `ipconfig` (vrstica IPv4). Če Windows vpraša za dovoljenje požarnega zidu, dovoli dostop za zasebno omrežje.
-
-## Ponovna izdelava podatkov
-
-Surovi listi CLSS (DMR `.laz`, POF `.tif`) so v `podatki/surovi/`.
+## Lokalni zagon
 
 ```powershell
-python priprava/obmocje.py
-python priprava/relief.py
-python priprava/ortofoto.py
-python priprava/testni_podatki.py
-python priprava/teren3d.py
-python priprava/plastnice.py
-python priprava/vegetacija.py
-python priprava/karta.py
-python priprava/plastnice_vektor.py
-python priprava/ortofoto_detajl.py
+cd app
+npm install
+copy .env.example .env.local   # vpiši VITE_SUPABASE_PUBLISHABLE_KEY (in TEST_GESLO za teste)
+npm run dev
 ```
 
-- `karta.py` izdela karto 5×5 km po listih 1 km (`demo/karta/`). Ko ga poženeš, vedno nato zaženi še naslednja dva ukaza.
-- `plastnice_vektor.py` izdela plastnice kot vektorske črte (`demo/karta/plastnice_X_Y.js`), ki so v 2D ostre pri vsaki povečavi.
-- `ortofoto_detajl.py` izdela ortofoto v izvorni ločljivosti 0,16 m za okolico pogona 2×2 km (`demo/karta/orto16_*.jpg` in `orto16.js`). Prikaže se pri povečavi 18 ali več.
+Odpri http://localhost:5173. Ukazi, testi in razvojni podatki: [app/README.md](app/README.md).
 
-- `plastnice.py` izdela plastnice na 5 m, glavne na 25 m z oznakami višin (`demo/slike/plastnice.png`).
-- `vegetacija.py` iz nDMP (`podatki/surovi/nDMP_*.tif`) izdela sloj »Gozd« z razredi odprto / podrast / gošča / srednji / visok gozd. Razvršča po okolici ~10 m, da robovi krošenj ne postanejo »gošča«.
+Prvotni demo (brez gradnje): `python -m http.server 8765 --directory demo`, nato http://localhost:8765.
 
-- `teren3d.py` izdela višinsko mrežo (2 m) za 3D pogled. 3D se izriše s Three.js (`demo/teren3d.js`), ki se naloži šele ob kliku na »3D«. Po spremembi `teren3d.js` povečaj `?v=` pri uvozu v `index.html`, sicer brskalnik obdrži staro različico.
+## Potek dela
 
-- `relief.py [A–G]` izdela drugo varianto senčenja. Privzeta je F.
-- Stojišča, vlaka in pot gonjačev so v `priprava/testni_podatki.py`, podana v pikslih slike `demo/slike/relief.jpg`.
+Vsaka sprememba gre prek PR-ja z zelenim CI; pravila (veje, commiti, migracije) so v [CONTRIBUTING.md](CONTRIBUTING.md). Zgodovina faze 1: izdaja [`v0.1.0-faza1`](../../releases/tag/v0.1.0-faza1) (PR #1–#10).
 
-Potrebno: `pip install rasterio pyproj "laspy[lazrs]" scipy pillow`
+## Viri
 
-Vir podatkov: GURS, Ciklično lasersko skeniranje Slovenije (CLSS) 2023–2025, CC BY 4.0. Stojišča so izmišljena.
+Podatki karte: GURS, Ciklično lasersko skeniranje Slovenije (CLSS) 2023–2025, CC BY 4.0. Stojišča in osebe v testnih podatkih so izmišljeni.

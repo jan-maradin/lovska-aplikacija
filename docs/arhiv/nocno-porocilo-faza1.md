@@ -1,7 +1,7 @@
 # Nočno poročilo: faza 1 (8. 12. 2026)
 
 ## Na kratko
-Faza 1 iz `NACRT.md` je zgrajena v osmih zloženih PR-jih. Baza je na osebnem Supabase, aplikacija v `app/`.
+Faza 1 iz `docs/nacrt.md` je zgrajena v osmih zloženih PR-jih. Baza je na osebnem Supabase, aplikacija v `app/`.
 CI (tipi, lint, testi, gradnja) je zelen. **V brskalniku s prijavo ni preverjeno**, ker v projektu ni bilo mogoče ustvariti testnih računov (glej »Kaj moraš narediti ti«).
 
 ## PR-ji (združuj po vrsti, vsak gradi na prejšnjem)
@@ -94,7 +94,7 @@ Ko združiš PR1 v `main`, GitHub samodejno prestavi bazo PR2 na `main` in tako 
 - **Vrstni red stojišč v pogonu** (levo → desno) določa sosede na terenu; vodja ga nastavi ob izbiri stojišč.
 - **PWA na Node < 18** se gradi brez service workerja, z opozorilom.
 
-## Odprto (vprašanja iz NACRT.md in nova)
+## Odprto (vprašanja iz docs/nacrt.md in nova)
 - Žreb za vsak pogon ali enkrat za dan? Zdaj velja za vsak pogon posebej; »Objavi vse pogone« objavi vse naenkrat.
 - Obrazec poročila za Lisjak: CSV ima prisotne in odstrel. Ali rabiš še stolpce, npr. številko znamke?
 - CAPTCHA (Turnstile) za anonimno prijavo pred javno uporabo.

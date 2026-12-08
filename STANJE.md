@@ -1,15 +1,14 @@
 # Stanje
 
 ## Kje smo (8. 12. 2026)
-- Baza faze 1 na osebnem Supabase (migracije 01–03), RLS in RPC.
-- Spletna aplikacija `app/` s celotnim obsegom faze 1 v osmih zloženih PR-jih (#1–#8). Podrobnosti: `NOCNO-POROCILO.md`.
+- **Faza 1 je v `main`** (PR #1–#10, izdaja `v0.1.0-faza1`): baza na osebnem Supabase (migracije 01–03, 05, 06) z RLS in RPC; spletna aplikacija `app/` s celotnim obsegom faze 1, potmi gonjačev in 3D pogledom. Poročilo nočnega dela: [docs/arhiv/nocno-porocilo-faza1.md](docs/arhiv/nocno-porocilo-faza1.md).
+- Repozitorij urejen: dokumenti v `docs/`, README s skladom, pravila v `CONTRIBUTING.md`, predloge in Dependabot v `.github/`.
+- Aplikacija teče le lokalno.
 
 ## Naslednji koraki
-- Nastavitve Auth (Confirm email OFF, Anonymous sign-ins ON), nato `npm run test:integracija` in `scripts/seed-razvoj.ts`.
-- Preizkus celotne poti v brskalniku in na telefonu (brez signala).
-- Pregled in združitev PR-jev po vrsti.
+- Objava na Cloudflare Pages (glavni naslov + predogled vsakega PR) in nastavitve Auth URL v Supabase.
+- Preizkus na telefonu: namestitev PWA, prenos na zboru, delo brez signala, GPS.
+- CAPTCHA (Turnstile) pred deljenjem povezave drugim.
 
 ## Odprto
-- Migracija 04 (zmogljivost) in `supabase/tests/rls.sql` čakata na potrditev v SQL editorju.
-- Odprta vprašanja iz `NACRT.md` (žreb na pogon ali dan, obrazec poročila za Lisjak).
-- CAPTCHA za anonimno prijavo; posodobitev lokalnega Node na 20.
+Odprto delo je v [GitHub Issues](../../issues): migracija 04 (zmogljivost) in `supabase/tests/rls.sql`, CAPTCHA, Node 20 lokalno, preizkus na telefonu. Odprta vprašanja produkta: [docs/nacrt.md](docs/nacrt.md) (žreb na pogon ali dan, obrazec poročila za Lisjak).
