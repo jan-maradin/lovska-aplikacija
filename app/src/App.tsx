@@ -27,6 +27,7 @@ const Udelezenci = lazy(() => import('./strani/lov/Udelezenci'))
 const Razporeditev = lazy(() => import('./strani/lov/Razporeditev'))
 const Zbor = lazy(() => import('./strani/lov/Zbor'))
 const Prisotnost = lazy(() => import('./strani/lov/Prisotnost'))
+const Teren = lazy(() => import('./teren/Teren'))
 const GostDomov = lazy(() => import('./strani/gost/GostDomov'))
 const Pridruzi = lazy(() => import('./strani/gost/Pridruzi').then((m) => ({ default: m.Pridruzi })))
 const Prevzem = lazy(() => import('./strani/gost/Pridruzi').then((m) => ({ default: m.Prevzem })))
@@ -49,6 +50,7 @@ export function App() {
                 <Route path="/pridruzi/:zeton" element={<Pridruzi />} />
                 <Route path="/prevzem/:zeton" element={<Prevzem />} />
                 <Route element={<SamoPrijavljeni dovoliGoste />}>
+                  <Route path="/teren/:id" element={<Teren />} />
                   <Route element={<Ogrodje />}>
                     <Route path="/gost" element={<GostDomov />} />
                     <Route path="/prisotnost/:zeton" element={<Prisotnost />} />

@@ -15,6 +15,7 @@ import { Potrditev } from '@/ui/Potrditev'
 import { useLovKontekst } from './Lov'
 import { MojaPrijava } from './MojaPrijava'
 import { MojeStojisce } from './MojeStojisce'
+import { BrezSignala } from './BrezSignala'
 import { ObrazecLova } from './ObrazecLova'
 
 export default function Pregled() {
@@ -26,6 +27,7 @@ export default function Pregled() {
       <div className="space-y-5">
         {jeVodstvoLova && <DejanjaVodje />}
         <MojeStojisce />
+        {(lov.stanje === 'objavljen' || lov.stanje === 'v_teku') && <BrezSignala />}
         <MojaPrijava />
         <Pravila />
         {lov.opomba && (
