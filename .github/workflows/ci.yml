@@ -1,6 +1,6 @@
 name: CI
 
-# Brez filtra vej: zloženi PR-ji (faza1/*) nimajo baze main.
+# Vsak PR (ne glede na ciljno vejo) in vsak push v main.
 on:
   pull_request:
   push:
@@ -9,6 +9,9 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   app:
@@ -30,6 +33,64 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # gradnja potrebuje vrednosti; ključ je javni (publishable), pravi pride iz okolja ob objavi
+          # Publishable ključ je javen (konča v kodi aplikacije), zato je GitHub variable, ne secret.
+          # Brez njega (npr. PR iz forka) gradnja vseeno uspe, predogled pa se ne objavi.
           VITE_SUPABASE_URL: https://dvhawcijjarlyrakwpsw.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ci-gradnja
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-gradnja' }}
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: dist
+          path: app/dist
+          retention-days: 3
+
+  # Predogled PR-ja na Cloudflare: ista gradnja kot zgoraj, naložena kot nova različica Workerja
+  # z vzdevkom pr-<številka>. Glavnega naslova ne spremeni (tega objavi Cloudflare iz main).
+  predogled:
+    name: Predogled na Cloudflare
+    needs: app
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Manjkajoče nastavitve
+        if: env.CLOUDFLARE_API_TOKEN == '' || vars.VITE_SUPABASE_PUBLISHABLE_KEY == ''
+        run: |
+          echo "::warning::Predogled preskočen: nastavi secret CLOUDFLARE_API_TOKEN in variable VITE_SUPABASE_PUBLISHABLE_KEY (app/README.md, Objava)."
+      - uses: actions/download-artifact@v4
+        if: env.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+        with:
+          name: dist
+          path: app/dist
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+        with:
+          node-version: 20
+      - name: Naloži različico z vzdevkom pr-${{ github.event.number }}
+        id: nalozi
+        if: env.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+        working-directory: app
+        run: |
+          npx --yes wrangler@4 versions upload \
+            --preview-alias "pr-${{ github.event.number }}" \
+            --message "PR #${{ github.event.number }} @ ${GITHUB_SHA::7}" | tee izhod.txt
+          url=$(grep -oE 'https://pr-[0-9]+-[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev' izhod.txt | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Povezava v PR
+        if: steps.nalozi.outputs.url != ''
+        uses: actions/github-script@v7
+        env:
+          URL: ${{ steps.nalozi.outputs.url }}
+        with:
+          script: |
+            const oznaka = '<!-- predogled-cloudflare -->'
+            const telo = `${oznaka}\n**Predogled:** ${process.env.URL}\n\nRazličica \`${context.sha.slice(0, 7)}\`. Baza je skupna z glavnim naslovom.`
+            const { data: komentarji } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number })
+            const obstojeci = komentarji.find((k) => k.body?.includes(oznaka))
+            if (obstojeci) await github.rest.issues.updateComment({ ...context.repo, comment_id: obstojeci.id, body: telo })
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: telo })

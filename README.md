@@ -3,7 +3,7 @@
 Aplikacija za organizacijo skupnih lovov in pogonov v lovskih družinah: lovišče in stojišča na LiDAR karti, vabila in gostje, žreb stojišč, pot vsakega gonjača in delo v gozdu brez signala.
 
 > Stanje: **faza 1 (MVP)** je zgrajena, cilj so pogoni januarja 2027. To je demo za preizkušanje, ne produkcija.
-> **Aplikacija:** https://lovska-aplikacija.maradin-jan.workers.dev (vsaka veja ima svoj predogled).
+> **Aplikacija:** https://lovska-aplikacija.maradin-jan.workers.dev (vsak PR ima svoj predogled `pr-<n>`).
 > Načrt po fazah: [docs/nacrt.md](docs/nacrt.md) · stanje in odprto: [STANJE.md](STANJE.md) · dnevnik sprememb: [SPREMEMBE.md](SPREMEMBE.md)
 
 ## Arhitektura
@@ -39,7 +39,7 @@ Podrobno (tokovi podatkov, model pravic, odločitve): [docs/arhitektura.md](docs
 | **dnd-kit** | razporeditev na stojišča s povleci in spusti (tudi dotik) | `app/src/strani/lov/Razporeditev.tsx` |
 | **Vitest + Testing Library** | enotski in dimni testi, integracijski testi RLS | `app/src/**/*.test.ts*`, `app/tests/` |
 | **GitHub Actions** | tipi, lint, testi in gradnja na vsakem PR | `.github/workflows/ci.yml` |
-| **Cloudflare Workers (statične datoteke)** | objava `main` in predogled vsake veje, glave za predpomnjenje | `app/wrangler.jsonc`, `app/public/_headers` |
+| **Cloudflare Workers (statične datoteke)** | objava `main` in predogled vsakega PR-ja (prek GitHub Actions), glave za predpomnjenje | `app/wrangler.jsonc`, `app/public/_headers` |
 
 ## Zgradba repozitorija
 

@@ -13,7 +13,7 @@
   | `urejanje/` | dokumentacijo, strukturo, preimenovanja brez spremembe vedenja |
   | `baza/` | migracijo brez sprememb aplikacije |
 
-- En PR = ena zaokrožena sprememba. Opis po predlogi (Kaj, Zakaj, Kako preverjeno, Baza). Vsaka veja dobi predogledni naslov na Cloudflare za preizkus na telefonu.
+- En PR = ena zaokrožena sprememba. Opis po predlogi (Kaj, Zakaj, Kako preverjeno, Baza). Vsak PR dobi predogledni naslov `https://pr-<n>-lovska-aplikacija.maradin-jan.workers.dev` (komentar v PR-ju) za preizkus na telefonu.
 - Združevanje: **squash merge**, naslov PR-ja postane commit v `main`. Veja se po združitvi samodejno izbriše.
 
 ## Commiti
