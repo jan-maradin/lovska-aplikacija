@@ -65,6 +65,7 @@ export default function Lov() {
       <Zavihki
         zavihki={[
           { do: pot, oznaka: 'Pregled', konec: true },
+          { do: `${pot}/karta`, oznaka: 'Karta' },
           { do: `${pot}/pogoni`, oznaka: 'Pogoni', stevilo: kontekst.pogoni.length },
           {
             do: `${pot}/udelezenci`,
@@ -75,6 +76,7 @@ export default function Lov() {
             ? [{ do: `${pot}/razporeditev`, oznaka: 'Razporeditev' }]
             : []),
           ...(jeVodstvoLova && prihodnji ? [{ do: `${pot}/zbor`, oznaka: 'Zbor' }] : []),
+          ...(moja || jeVodstvoLova ? [{ do: `${pot}/odstrel`, oznaka: 'Odstrel' }] : []),
           ...(jeVodstvoLova || l.stanje === 'koncan' ? [{ do: `${pot}/porocilo`, oznaka: 'Poročilo' }] : []),
         ]}
       />

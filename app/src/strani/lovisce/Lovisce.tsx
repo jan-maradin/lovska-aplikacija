@@ -3,6 +3,7 @@ import { FileUp, Map as IkonaKarte, MapPin, Move, PenLine, Plus, X } from 'lucid
 import { useMemo, useRef, useState } from 'react'
 import { Karta } from '@/karta/Karta'
 import { Risanje } from '@/karta/Risanje'
+import { RisbeNaKarti } from '@/karta/Risbe'
 import { KlikNaKarto, latLngTocke, SlojObmocja, SlojTock, type OznakaTocke } from '@/karta/sloji'
 import { dvojina, TIP_TOCKE } from '@/lib/besedila'
 import type { Enums } from '@/lib/database.types'
@@ -250,6 +251,14 @@ function PregledLovisca({
                 )
               }
             />
+            {nacin === 'pregled' && (
+              <RisbeNaKarti
+                cilj={{ lovisce_id: lovisce.id }}
+                lahkoRise={lahkoUreja}
+                jeVodstvo={lahkoUreja}
+                orodjaZgoraj
+              />
+            )}
             {nacin === 'nova-tocka' && (
               <KlikNaKarto
                 ob={(p) => {

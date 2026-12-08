@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Spletna aplikacija faze 1
+
+- **Kaj:** `app/` (Vite, React, TypeScript, Supabase, Leaflet): prijava, LD in člani, lovišče, lovi s pogoni, vabila in gostje, zbor in razporeditev z žrebom, teren brez signala (PWA), risbe, odstrel, poročilo. CI na GitHubu.
+- **Zakaj:** faza 1 iz `NACRT.md`.
+- **Baza:** brez novih migracij (samo branje in zapisi prek RLS).
+- **Kako povrniti:** PR-ji #2–#8 niso združeni; povrnitev = ne združiti ali `git revert` združitvenega commita.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Baza faze 1 na Supabase
 
 - **Kaj:** migracije `20261207232501_faza1_01_osnova`, `20261207232600_faza1_02_rls`, `20261207232717_faza1_03_rpc` na projektu `dvhawcijjarlyrakwpsw`: PostGIS, 17 tabel (LD, člani, psi, lovišče, stalne točke, lov, udeležba, pogoni, stojišča, razporeditev, risbe, dogodki, poročilo), RLS na vseh tabelah, pomožne funkcije v shemi `zasebno`, 14 RPC funkcij (LD, povabila, prijave, gostje, prisotnost, žreb, kopija lova, paket lova, poročilo), bucket `fotografije`.

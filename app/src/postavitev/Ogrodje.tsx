@@ -106,9 +106,9 @@ export function Ogrodje() {
   const ime = polnoIme(profil)
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-64 print:pl-0">
       {/* stranski meni (računalnik) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-rob/70 bg-pesek-50 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 print:!hidden flex-col border-r border-rob/70 bg-pesek-50 lg:flex">
         <div className="px-5 pb-4 pt-5">
           <Link to="/" aria-label="Domov">
             <Logotip />
@@ -161,7 +161,7 @@ export function Ogrodje() {
       </aside>
 
       {/* zgornja vrstica (telefon) */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-rob/60 bg-ozadje/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 print:hidden items-center gap-3 border-b border-rob/60 bg-ozadje/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
         <Link to="/" aria-label="Domov" className="shrink-0">
           <svg viewBox="0 0 64 64" className="h-8 w-8" aria-hidden="true">
             <rect width="64" height="64" rx="14" fill="#1d2320" />
@@ -184,7 +184,7 @@ export function Ogrodje() {
       {/* spodnja navigacija (telefon) */}
       <nav
         aria-label="Glavni meni"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-rob/70 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t print:hidden border-rob/70 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto flex max-w-md">
           {[
