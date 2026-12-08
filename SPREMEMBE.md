@@ -3,6 +3,12 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Pot vsakega gonjača
+
+- **Kaj:** migracija `20261208062755_faza1_06_pot_gonjaca`: stolpec `razporeditev.pot` (LineString, GIST indeks, le za gonjače in vodnike psov). Aplikacija: risanje poti za vsakega gonjača, prikaz na karti lova in terenu, navigacija do začetka poti in opozorilo ob odmiku od poti.
+- **Zakaj:** vsak gonjač mora vedeti, kod hodi, ne le kje je linija stojišč.
+- **Kako povrniti:** `alter table public.razporeditev drop column pot;`
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Spletna aplikacija faze 1
 
 - **Kaj:** `app/` (Vite, React, TypeScript, Supabase, Leaflet): prijava, LD in člani, lovišče, lovi s pogoni, vabila in gostje, zbor in razporeditev z žrebom, teren brez signala (PWA), risbe, odstrel, poročilo. CI na GitHubu.

@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useSeja } from '@/auth/Seja'
 import { Karta } from '@/karta/Karta'
 import { SlojPogona } from '@/karta/pogon'
+import { opisPoti, SlojPotiGonjacev, type PotGonjaca } from '@/karta/potiGonjacev'
 import { SlojObmocja } from '@/karta/sloji'
 import { oblikujCas } from '@/lib/besedila'
 import {
@@ -12,6 +13,7 @@ import {
   minuteHoje,
   oblikujRazdaljo,
   razdalja,
+  razdaljaDoCrte,
   sosedje,
   stranNeba,
   vLatLng,
@@ -50,6 +52,11 @@ export default function Teren() {
   const [izbranPogon, nastaviIzbranPogon] = useState<string | null>(null)
   const [predogled, nastaviPredogled] = useState<string | null>(null)
   const [odmik, nastaviOdmik] = useState<StanjeOdmika>({ naStojiscu: false, odmik: null, opozorilo: false })
+  const [odmikPoti, nastaviOdmikPoti] = useState<StanjeOdmika>({
+    naStojiscu: false,
+    odmik: null,
+    opozorilo: false,
+  })
 
   const paket = shranjen?.paket
   const jaz = paket?.udelezenci.find((u) => u.profil_id === uporabnik?.id) ?? null
@@ -83,6 +90,25 @@ export default function Teren() {
     [pogon],
   )
   const drugaVloga = pogon?.razporeditev.find((r) => r.udelezba_id === jaz?.id && !r.stojisce_pogona_id)
+  // vsak gonjač in vodnik psa ima svojo pot; moja je poudarjena
+  const poti = useMemo<PotGonjaca[]>(
+    () =>
+      (pogon?.razporeditev ?? [])
+        .filter((r) => r.pot?.type === 'LineString' && r.pot.coordinates.length > 1)
+        .map((r) => ({
+          id: r.id,
+          ime: imena.get(r.udelezba_id) ?? '',
+          pot: r.pot!,
+          vodnikPsa: r.vloga === 'vodnik_psa',
+          jaz: r.udelezba_id === jaz?.id,
+        })),
+    [pogon, imena, jaz?.id],
+  )
+  const mojaPot = drugaVloga?.pot?.type === 'LineString' ? drugaVloga.pot : null
+  const mojaPotLL = useMemo(() => mojaPot?.coordinates.map(vLatLng) ?? [], [mojaPot])
+  const zacetekPoti = mojaPotLL[0] ?? null
+  const doZacetka = gps.polozaj && zacetekPoti ? razdalja(gps.polozaj.tocka, zacetekPoti) : null
+  const odPoti = gps.polozaj && mojaPotLL.length > 1 ? razdaljaDoCrte(gps.polozaj.tocka, mojaPotLL) : null
 
   const stojisca = useMemo<StojisceTerena[]>(
     () =>
@@ -111,6 +137,16 @@ export default function Teren() {
       return novo
     })
   }, [doCilja, mojeId])
+
+  // gonjač: ko je enkrat na svoji poti (< 30 m), opozori ob odmiku > 60 m
+  useEffect(() => {
+    if (!mojaPot) return
+    nastaviOdmikPoti((prej) => {
+      const novo = odmikOdStojisca(prej, odPoti, { prihod: 30, odmik: 60 })
+      if (novo.opozorilo && !prej.opozorilo && 'vibrate' in navigator) navigator.vibrate([400, 150, 400])
+      return novo
+    })
+  }, [odPoti, mojaPot])
 
   const izberi = useCallback(
     (sid: string) => !mojeId && nastaviPredogled((x) => (x === sid ? null : sid)),
@@ -159,13 +195,29 @@ export default function Teren() {
       <Karta className="h-full w-full" odmikSpodaj={230}>
         <SlojObmocja geometrija={paket.lovisce?.meja ?? null} />
         {pogon && (
-          <SlojPogona obmocje={pogon.obmocje} potGonjacev={pogon.pot_gonjacev} smerGonje={pogon.smer_gonje} />
+          <SlojPogona
+            obmocje={pogon.obmocje}
+            potGonjacev={poti.length ? null : pogon.pot_gonjacev}
+            smerGonje={pogon.smer_gonje}
+          />
         )}
         <SlojZbora tocka={zbor} />
-        <SlojStojiscTerena stojisca={stojisca} izberi={izberi} kljucPogleda={`${pogon?.id}:${fokus}`} />
+        <SlojPotiGonjacev poti={poti} />
+        <SlojStojiscTerena
+          stojisca={stojisca}
+          izberi={izberi}
+          kljucPogleda={`${pogon?.id}:${fokus}:${mojaPotLL.length}`}
+          dodatno={mojaPotLL}
+        />
         <SlojPolozaja
           polozaj={gps.polozaj}
-          cilj={mojeId && doCilja !== null && doCilja > 20 ? ciljTocka : null}
+          cilj={
+            mojeId && doCilja !== null && doCilja > 20
+              ? ciljTocka
+              : mojaPot && !odmikPoti.naStojiscu && doZacetka !== null && doZacetka > 30
+                ? zacetekPoti
+                : null
+          }
         />
       </Karta>
 
@@ -211,6 +263,17 @@ export default function Teren() {
         </div>
       )}
 
+      {odmikPoti.opozorilo && (
+        <div
+          role="alert"
+          className="absolute inset-x-3 top-[calc(max(0.625rem,env(safe-area-inset-top))+100px)] z-[1100] flex animate-vstop items-center gap-3 rounded-2xl bg-jaz px-4 py-3 text-white shadow-senca"
+        >
+          <TriangleAlert size={22} className="shrink-0" />
+          <div className="text-sm font-semibold">
+            Odmaknil si se od svoje poti ({oblikujRazdaljo(odmikPoti.odmik ?? 0)}). Vrni se na oranžno črto.
+          </div>
+        </div>
+      )}
       {odmik.opozorilo && (
         <div
           role="alert"
@@ -305,10 +368,54 @@ export default function Teren() {
             </div>
           </>
         ) : drugaVloga ? (
-          <p className="py-2 text-center font-semibold">
-            V tem pogonu si {drugaVloga.vloga === 'vodnik_psa' ? 'vodnik psa' : 'gonjač'}.
-            {pogon?.pot_gonjacev ? ' Oranžna črta je pot gonje.' : ' Pot gonje ti pokaže vodja gonje.'}
-          </p>
+          <>
+            <p className="mb-2 font-semibold">
+              V tem pogonu si {drugaVloga.vloga === 'vodnik_psa' ? 'vodnik psa' : 'gonjač'}
+              {mojaPot && <span className="font-normal text-sivo"> · tvoja pot {opisPoti(mojaPot)}</span>}
+            </p>
+            {mojaPot ? (
+              <div className="flex items-center gap-2 rounded-xl bg-ozadje px-2 py-1.5">
+                <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-gonjaci text-white">
+                  <Navigation size={14} />
+                </span>
+                {gps.polozaj && doZacetka !== null && odPoti !== null && zacetekPoti ? (
+                  odmikPoti.naStojiscu ? (
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-extrabold text-gozd-700">Na svoji poti</div>
+                      <div className="text-[11px] text-sivo">
+                        odmik {oblikujRazdaljo(odPoti)} · Z je začetek, K konec poti
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[15px] font-extrabold">
+                          Do začetka poti {oblikujRazdaljo(doZacetka)}
+                        </div>
+                        <div className="text-[11px] text-sivo">
+                          smer {stranNeba(azimut(gps.polozaj.tocka, zacetekPoti))} · ~{minuteHoje(doZacetka)}{' '}
+                          min hoje
+                        </div>
+                      </div>
+                      <ArrowUp
+                        size={19}
+                        style={{ transform: `rotate(${azimut(gps.polozaj.tocka, zacetekPoti)}deg)` }}
+                        aria-hidden="true"
+                      />
+                    </>
+                  )
+                ) : (
+                  <div className="text-[13px] text-sivo">
+                    {gps.napaka ?? (gps.podprto ? 'Čakam na GPS …' : 'GPS ni na voljo.')}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-[13px] text-sivo">
+                Vodja ti še ni vrisal poti. Hodi po navodilih vodje gonje.
+              </p>
+            )}
+          </>
         ) : (
           <>
             <p className="mb-2 text-[13px] text-sivo">

@@ -124,6 +124,8 @@ describe('strani se izrišejo', () => {
       await lov('/razporeditev', <Razporeditev />, 'razporeditev')
       expect(await screen.findByText('Stojišča')).toBeInTheDocument()
       expect(screen.getByText('Žreb')).toBeInTheDocument()
+      // gonjač z vrisano potjo pokaže njeno dolžino namesto gumba »Pot«
+      expect(await screen.findByTitle(/Pot: \d/)).toBeInTheDocument()
     })
 
     it('zbor s kontrolnim seznamom', async () => {

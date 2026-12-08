@@ -267,6 +267,7 @@ export function napolni() {
       stojisce_pogona_id: null,
       nastavljac_id: null,
       iz_zreba: false,
+      pot: { type: 'LineString', coordinates: [[14.344, 45.876], [14.345, 45.879], [14.343, 45.882]] },
       ...sled,
     },
   ]

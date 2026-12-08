@@ -20,11 +20,14 @@ export function SlojStojiscTerena({
   stojisca,
   izberi,
   kljucPogleda,
+  dodatno = [],
 }: {
   stojisca: StojisceTerena[]
   izberi: (id: string) => void
   /** Ko se ključ spremeni (drug pogon ali stojišče), se pogled prilagodi. */
   kljucPogleda: string
+  /** Dodatne točke, ki morajo biti v pogledu (npr. moja pot gonjača). */
+  dodatno?: readonly LatLng[]
 }) {
   const map = useKarta()
   const zadnjiKljuc = useRef<string | null>(null)
@@ -66,15 +69,16 @@ export function SlojStojiscTerena({
         .addTo(skupina)
     if (zadnjiKljuc.current !== kljucPogleda && stojisca.length) {
       zadnjiKljuc.current = kljucPogleda
-      const okvir = L.latLngBounds(
-        jaz ? stojisca.filter((s) => s.razred).map((s) => s.polozaj) : stojisca.map((s) => s.polozaj),
-      )
-      map.fitBounds(okvir.pad(0.6), { maxZoom: 18, paddingBottomRight: [0, 160] })
+      const okvir = L.latLngBounds([
+        ...(jaz ? stojisca.filter((s) => s.razred).map((s) => s.polozaj) : stojisca.map((s) => s.polozaj)),
+        ...dodatno,
+      ])
+      map.fitBounds(okvir.pad(dodatno.length ? 0.15 : 0.6), { maxZoom: 18, paddingBottomRight: [0, 160] })
     }
     return () => {
       skupina.remove()
     }
-  }, [map, stojisca, izberi, kljucPogleda])
+  }, [map, stojisca, izberi, kljucPogleda, dodatno])
   return null
 }
 

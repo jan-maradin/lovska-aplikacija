@@ -7,6 +7,7 @@ import {
   povrsinaHa,
   primerjajOznake,
   razdalja,
+  razdaljaDoCrte,
   sosedje,
   stranNeba,
   vEwkt,
@@ -100,5 +101,24 @@ describe('površina in oznake', () => {
   })
   it('naravni vrstni red oznak', () => {
     expect(['10', '2', '1', '10a'].sort(primerjajOznake)).toEqual(['1', '2', '10', '10a'])
+  })
+})
+
+describe('razdalja do črte', () => {
+  const crta: [number, number][] = [
+    [45.0, 14.0],
+    [45.0, 14.01],
+  ]
+  it('točka nad sredino odseka', () => {
+    // 0,001° zemljepisne širine ≈ 111 m
+    expect(razdaljaDoCrte([45.001, 14.005], crta)).toBeGreaterThan(105)
+    expect(razdaljaDoCrte([45.001, 14.005], crta)).toBeLessThan(116)
+  })
+  it('točka na črti je 0, za koncem se meri do krajišča', () => {
+    expect(razdaljaDoCrte([45.0, 14.005], crta)).toBeLessThan(0.5)
+    expect(razdaljaDoCrte([45.0, 14.011], crta)).toBeCloseTo(razdalja([45.0, 14.011], [45.0, 14.01]), 0)
+  })
+  it('prazna črta', () => {
+    expect(razdaljaDoCrte([45, 14], [])).toBe(Infinity)
   })
 })

@@ -13,6 +13,7 @@ Izhodišče: [NACRT.md](NACRT.md), poglavja 2, 3 in 4 z oznako [1].
 - `ustvaril` ob vstavljanju vedno nastavi strežnik; `risba.ld_id` se izpelje iz lovišča ali lova.
 - Dodatna RPC za strani pred prijavo: `povabilo_info(zeton)`, `lov_po_zetonu(zeton)` (smeta tudi neprijavljeni).
 - Neprijavljeni (`anon`) nimajo pravic na tabelah.
+- `razporeditev.pot`: vsak gonjač in vodnik psa ima v pogonu svojo pot (LineString); vidnost sledi razporeditvi (skrita do objave).
 
 ## Ključne odločitve
 

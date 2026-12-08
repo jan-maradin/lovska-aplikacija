@@ -9,13 +9,15 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { clsx } from 'clsx'
-import { Dices, Eye, EyeOff, Footprints, GripVertical, Lock, LockOpen, Shuffle, X } from 'lucide-react'
+import { Dices, Eye, EyeOff, Footprints, GripVertical, Lock, LockOpen, Route, Shuffle, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { VLOGA_LOVA } from '@/lib/besedila'
 import type { Enums } from '@/lib/database.types'
 import { sporociloNapake } from '@/lib/napake'
 import { pogledPogona, type UdelezenecZaRazporeditev } from '@/lib/razporeditev'
+import { opisPoti } from '@/karta/potiGonjacev'
 import { latLngTocke } from '@/karta/sloji'
+import type { Crta } from '@/lib/geo'
 import {
   imeUdelezenca,
   useDodeli,
@@ -33,6 +35,9 @@ import { Potrditev } from '@/ui/Potrditev'
 import { Segment } from '@/ui/Polja'
 import { useLovKontekst } from './Lov'
 import { MojeStojisce } from './MojeStojisce'
+import { PotGonjacaDialog } from './PotGonjaca'
+
+const jeCrta = (g: unknown): g is Crta => !!g && typeof g === 'object' && (g as Crta).type === 'LineString'
 
 export default function Razporeditev() {
   const { lov, pogoni, udelezba, jeVodstvoLova, zaklenjen } = useLovKontekst()
@@ -230,6 +235,7 @@ function UrejanjeRazporeditve({
   const obvestila = useObvestila()
   const [izbran, nastaviIzbran] = useState<string | null>(null)
   const [potrdiZreb, nastaviPotrdiZreb] = useState(false)
+  const [potZa, nastaviPotZa] = useState<string | null>(null)
   const senzorji = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
@@ -285,6 +291,10 @@ function UrejanjeRazporeditve({
   const klikCilja = (cilj: string) => izbran && postavi(izbran, cilj)
 
   const steviloStrelcev = vrstice.filter((r) => r.vloga === 'strelec').length
+  const brezPoti = vrstice
+    .filter((r) => r.vloga !== 'strelec' && !jeCrta(r.pot))
+    .map((r) => imena.get(r.udelezba_id) ?? '')
+  const vrsticaPoti = vrstice.find((r) => r.id === potZa)
 
   return (
     <DndContext sensors={senzorji} onDragEnd={konecVlecenja}>
@@ -394,30 +404,55 @@ function UrejanjeRazporeditve({
                 </h3>
                 {pogled.drugeVloge.length ? (
                   <div className="flex flex-wrap gap-2">
-                    {pogled.drugeVloge.map((v) => (
-                      <span
-                        key={v.id}
-                        className="flex h-9 items-center gap-1.5 rounded-xl bg-gonjaci/10 pl-3 pr-1 text-sm font-semibold text-[#8a3a0c]"
-                      >
-                        {imena.get(v.udelezba_id)} · {VLOGA_LOVA[v.vloga]}
-                        {!zaklenjenoUrejanje && (
-                          <button
-                            type="button"
-                            aria-label="Odstrani iz gonje"
-                            onClick={(e) => (e.stopPropagation(), odstrani.mutate(v.id, { onError: napaka }))}
-                            className="grid h-7 w-7 place-items-center rounded-lg hover:bg-black/5"
-                          >
-                            <X size={14} />
-                          </button>
-                        )}
-                      </span>
-                    ))}
+                    {pogled.drugeVloge.map((v) => {
+                      const vrstica = vrstice.find((r) => r.id === v.id)
+                      const pot = vrstica && jeCrta(vrstica.pot) ? vrstica.pot : null
+                      return (
+                        <span
+                          key={v.id}
+                          className="flex h-9 items-center gap-1 rounded-xl bg-gonjaci/10 pl-3 pr-1 text-sm font-semibold text-[#8a3a0c]"
+                        >
+                          {imena.get(v.udelezba_id)} · {VLOGA_LOVA[v.vloga]}
+                          {!zaklenjen && vrstica && (
+                            <button
+                              type="button"
+                              onClick={(e) => (e.stopPropagation(), nastaviPotZa(vrstica.id))}
+                              title={pot ? `Pot: ${opisPoti(pot)}` : 'Nariši pot, kod hodi'}
+                              className={clsx(
+                                'ml-1 flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-bold',
+                                pot ? 'bg-white text-gozd-700' : 'bg-gonjaci text-white',
+                              )}
+                            >
+                              <Route size={13} />
+                              {pot ? opisPoti(pot).split(' · ')[0] : 'Pot'}
+                            </button>
+                          )}
+                          {!zaklenjenoUrejanje && (
+                            <button
+                              type="button"
+                              aria-label="Odstrani iz gonje"
+                              onClick={(e) => (
+                                e.stopPropagation(), odstrani.mutate(v.id, { onError: napaka })
+                              )}
+                              className="grid h-7 w-7 place-items-center rounded-lg hover:bg-black/5"
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </span>
+                      )
+                    })}
                   </div>
                 ) : (
                   <p className="text-sm text-sivo">Povleci sem gonjače in vodnike psov.</p>
                 )}
               </div>
             </Cilj>
+            {brezPoti.length > 0 && !zaklenjen && (
+              <Opozorilo ton="oranzna" naslov="Gonjači brez poti">
+                {brezPoti.join(', ')}. Vsak gonjač naj ima vrisano pot, kod hodi: gumb »Pot« ob imenu.
+              </Opozorilo>
+            )}
             {!!pogled.brezStojisca.length && (
               <Opozorilo ton="oranzna" naslov="Strelci brez stojišča">
                 {pogled.brezStojisca.map((v) => imena.get(v.udelezba_id)).join(', ')}. Dodaj stojišča v pogon
@@ -533,6 +568,16 @@ function UrejanjeRazporeditve({
           </Kartica>
         </div>
       </div>
+      {vrsticaPoti && (
+        <PotGonjacaDialog
+          lov={lov.id}
+          pogon={pogon}
+          vrstica={vrsticaPoti}
+          vrstice={vrstice}
+          imena={imena}
+          zapri={() => nastaviPotZa(null)}
+        />
+      )}
       <Potrditev
         odprt={potrdiZreb}
         zapri={() => nastaviPotrdiZreb(false)}

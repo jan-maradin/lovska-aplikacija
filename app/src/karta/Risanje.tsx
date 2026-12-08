@@ -6,7 +6,14 @@ import { useEffect, useRef } from 'react'
 import type { Geometrija } from '@/lib/geo'
 import { useKarta } from './Karta'
 
-L.PM.setOptIn(true)
+// Geoman se veže na globalni L in doda map.pm le kartam, ustvarjenim po njegovem nalaganju.
+// Karta (Karta.tsx) nastane prej, zato ga po potrebi inicializiramo na obstoječi karti.
+function zagotoviGeoman(map: L.Map) {
+  if (!map.pm)
+    (map as unknown as { pm: unknown }).pm = new (L.PM as unknown as { Map: new (m: L.Map) => unknown }).Map(
+      map,
+    )
+}
 
 type Oblika = 'Polygon' | 'Line'
 
@@ -30,6 +37,7 @@ export function Risanje({
   obRef.current = ob
 
   useEffect(() => {
+    zagotoviGeoman(map)
     map.pm.setLang(
       'sl' as never,
       {

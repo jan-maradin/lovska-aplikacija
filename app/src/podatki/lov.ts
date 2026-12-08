@@ -468,3 +468,16 @@ export function povezavaPrisotnosti(zeton: string): string {
 export type KontrolniSeznam = Partial<
   Record<'nagovor' | 'pravila' | 'prva_pomoc' | 'odvoz' | 'razkuzevanje', string>
 >
+
+/** Shrani ali odstrani pot gonjača (vodnika psa) v pogonu. `pot` je EWKT ali null. */
+export function useShraniPotGonjaca(lov: string) {
+  const o = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { razporeditev: string; pot: string | null }) => {
+      const r = await supabase.from('razporeditev').update({ pot: v.pot }).eq('id', v.razporeditev).select('id')
+      if (r.error) throw r.error
+      if (!r.data?.length) throw { code: '42501', message: '' }
+    },
+    onSuccess: () => o.invalidateQueries({ queryKey: ['razporeditev', lov] }),
+  })
+}
