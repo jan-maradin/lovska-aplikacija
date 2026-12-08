@@ -3,6 +3,12 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Pravice na tabelah
+
+- **Kaj:** migracija `20261208060702_faza1_05_pravice`: `authenticated` dobi SELECT/INSERT/UPDATE/DELETE na tabelah v `public` (vrstice še vedno omejuje RLS), odvzet mu je TRUNCATE (obide RLS), REFERENCES in TRIGGER; enako za prihodnje tabele.
+- **Zakaj:** projekt teh pravic privzeto ne dodeli; integracijski testi so pokazali, da odjemalec ne more brati ali pisati nobene tabele.
+- **Kako povrniti:** `revoke select, insert, update, delete on all tables in schema public from authenticated;`
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Baza faze 1 na Supabase
 
 - **Kaj:** migracije `20261207232501_faza1_01_osnova`, `20261207232600_faza1_02_rls`, `20261207232717_faza1_03_rpc` na projektu `dvhawcijjarlyrakwpsw`: PostGIS, 17 tabel (LD, člani, psi, lovišče, stalne točke, lov, udeležba, pogoni, stojišča, razporeditev, risbe, dogodki, poročilo), RLS na vseh tabelah, pomožne funkcije v shemi `zasebno`, 14 RPC funkcij (LD, povabila, prijave, gostje, prisotnost, žreb, kopija lova, paket lova, poročilo), bucket `fotografije`.
