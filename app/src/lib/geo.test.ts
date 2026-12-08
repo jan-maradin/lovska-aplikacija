@@ -3,6 +3,8 @@ import {
   azimut,
   dolzina,
   minuteHoje,
+  puscicaSmeri,
+  tockeVzdolz,
   oblikujRazdaljo,
   povrsinaHa,
   primerjajOznake,
@@ -120,5 +122,52 @@ describe('razdalja do črte', () => {
   })
   it('prazna črta', () => {
     expect(razdaljaDoCrte([45, 14], [])).toBe(Infinity)
+  })
+})
+
+describe('puscicaSmeri', () => {
+  const zacetek: [number, number] = [45.87, 14.33]
+  const konec: [number, number] = [45.87, 14.3429] // ~1 km proti vzhodu
+  it('zaprt obroč s konico na koncu črte', () => {
+    const o = puscicaSmeri([zacetek, konec])
+    expect(o.length).toBeGreaterThanOrEqual(8)
+    expect(o[0]).toEqual(o[o.length - 1])
+    const najbolj = o.reduce((a, b) => (b[1] > a[1] ? b : a))
+    expect(najbolj[1]).toBeCloseTo(konec[1], 6)
+  })
+  it('širina sorazmerna dolžini, v mejah', () => {
+    const o = puscicaSmeri([zacetek, konec])
+    const lat = o.map((t) => t[0])
+    const sirina = (Math.max(...lat) - Math.min(...lat)) * 110540
+    // glava je 2,2 × širina telesa (120 m pri 1 km)
+    expect(sirina).toBeGreaterThan(200)
+    expect(sirina).toBeLessThan(300)
+  })
+  it('premalo točk ali ničelna dolžina: prazno', () => {
+    expect(puscicaSmeri([zacetek])).toEqual([])
+    expect(puscicaSmeri([zacetek, zacetek])).toEqual([])
+  })
+})
+
+describe('tockeVzdolz', () => {
+  it('enakomerne točke ne glede na oglišča, s smerjo', () => {
+    const t = tockeVzdolz(
+      [
+        [0, 0],
+        [0, -100],
+        [100, -100],
+      ] as [number, number][],
+      (x) => x,
+      50,
+      25,
+    )
+    expect(t.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual([
+      [0, -25],
+      [0, -75],
+      [25, -100],
+      [75, -100],
+    ])
+    expect(Math.round(t[0]!.kot)).toBe(0) // navzgor
+    expect(Math.round(t[2]!.kot)).toBe(90) // desno
   })
 })

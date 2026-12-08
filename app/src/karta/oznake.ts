@@ -1,7 +1,7 @@
 // Oblikovni sistem oznak na karti: ena koda za vse strani (lovišče, pogoni, lov, teren).
 // Oznake so HTML/SVG (L.divIcon), slog je v index.css (razredi oz-*).
 import L from 'leaflet'
-import type { LatLng } from '@/lib/geo'
+import { puscicaSmeri, tockeVzdolz, type LatLng } from '@/lib/geo'
 
 const varno = (s: string) => s.replace(/[<>&"]/g, '')
 
@@ -93,24 +93,125 @@ export function ikonaPina(tip: VrstaTocke | 'risba', napis = '', barva?: string)
   })
 }
 
-/** Začetek ali konec poti (gonjač): okrogla značka s simbolom. */
+/**
+ * Začetek ali konec poti (gonjač): začetek je bel obroč v barvi poti s polnim trikotnikom,
+ * konec temna značka z zastavico.
+ */
 export function ikonaKoncaPoti(vrsta: 'zacetek' | 'konec', barva: string): L.DivIcon {
+  const glif = vrsta === 'zacetek' ? svgGlif('zacetek', 13, barva) : svgGlif('konec', 13)
   return L.divIcon({
     className: '',
     iconSize: [26, 26],
     iconAnchor: [13, 13],
-    html: `<div class="oz-konec" style="--b:${barva}">${svgGlif(vrsta, 14)}</div>`,
+    html: `<div class="oz-konec oz-konec--${vrsta}" style="--b:${barva}">${glif}</div>`,
   })
 }
 
-/** Puščica smeri na črti. */
-export function ikonaPuscice(kot: number, barva: string, velikost = 18): L.DivIcon {
+/** Šibrona v črti poti: bela, ostra, z rahlo senco; obrnjena v smer hoje. */
+function ikonaSibrone(kot: number, velikost: number): L.DivIcon {
   return L.divIcon({
     className: '',
     iconSize: [velikost, velikost],
     iconAnchor: [velikost / 2, velikost / 2],
-    html: `<svg class="oz-puscica" viewBox="0 0 20 20" width="${velikost}" height="${velikost}" style="transform:rotate(${kot}deg)"><path d="M5 13.5 10 6l5 7.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13.5 10 6l5 7.5" fill="none" stroke="${barva}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    html: `<svg class="oz-sibrona" viewBox="0 0 20 20" width="${velikost}" height="${velikost}" style="transform:rotate(${kot.toFixed(1)}deg)"><path d="M5.5 12.5 10 7.5l4.5 5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   })
+}
+
+/**
+ * Pot na karti v slogu sodobnih navigacij: mehka senca, bel rob, polna barva s svetlejšo
+ * sredino in bele šibrone v smeri hoje na enakih razmikih na zaslonu (preračun ob povečavi).
+ */
+export function potNaKarti(
+  tocke: LatLng[],
+  o: {
+    barva: string
+    debelina?: number
+    prosojnost?: number
+    interaktivna?: boolean
+    /** Razmik šibron v pikslih; 0 = brez. */
+    razmik?: number
+  },
+): L.FeatureGroup {
+  const d = o.debelina ?? 6
+  const a = o.prosojnost ?? 1
+  const g = L.featureGroup()
+  const crta = (barva: string, sirina: number, prosojnost: number, dodatno: L.PolylineOptions = {}) =>
+    L.polyline(tocke, {
+      color: barva,
+      weight: sirina,
+      opacity: prosojnost,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false,
+      ...dodatno,
+    }).addTo(g)
+  crta('#06110b', d + 9, 0.22 * a, { className: 'oz-pot-senca' })
+  crta('#ffffff', d + 4, 0.96 * a)
+  crta(o.barva, d, a, { interactive: !!o.interaktivna })
+  crta('#ffffff', Math.max(1.2, d * 0.28), 0.32 * a, { className: 'oz-pot-sij' })
+
+  const razmik = o.razmik ?? 72
+  if (razmik > 0 && tocke.length > 1) {
+    const sibrone = L.layerGroup().addTo(g)
+    let karta: L.Map | null = null
+    const izrisi = () => {
+      sibrone.clearLayers()
+      if (!karta) return
+      const m = karta
+      for (const t of tockeVzdolz(
+        tocke,
+        (ll) => {
+          const p = m.latLngToLayerPoint(ll)
+          return [p.x, p.y]
+        },
+        razmik,
+      ))
+        L.marker(m.layerPointToLatLng([t.x, t.y]), {
+          icon: ikonaSibrone(t.kot, Math.round(d * 2.3 + 4)),
+          interactive: false,
+          keyboard: false,
+        }).addTo(sibrone)
+    }
+    g.on('add', (e) => {
+      karta = (e.target as L.Layer & { _map: L.Map })._map
+      karta.on('zoomend', izrisi)
+      izrisi()
+    })
+    g.on('remove', () => {
+      karta?.off('zoomend', izrisi)
+      karta = null
+    })
+  }
+  return g
+}
+
+/**
+ * Smer gonje: široka prosojna puščica (telo in konica) z belim obrisom, kot vetrovna
+ * puščica na vremenski karti. Pove smer pogona brez gneče črt.
+ */
+export function puscicaGonje(tocke: LatLng[], barva: string, poudarjena = true): L.FeatureGroup {
+  const g = L.featureGroup()
+  const obris = puscicaSmeri(tocke)
+  if (!obris.length) return g
+  L.polygon(obris, {
+    color: '#ffffff',
+    weight: 6,
+    opacity: poudarjena ? 0.9 : 0.45,
+    fill: false,
+    lineJoin: 'round',
+    interactive: false,
+  }).addTo(g)
+  L.polygon(obris, {
+    color: barva,
+    weight: 2.5,
+    opacity: poudarjena ? 1 : 0.55,
+    fillColor: barva,
+    fillOpacity: poudarjena ? 0.42 : 0.14,
+    lineJoin: 'round',
+    interactive: false,
+    className: 'oz-gonja',
+  }).addTo(g)
+  return g
 }
 
 /** Moj položaj: modra pika z belim robom in utripajočim sijem. */

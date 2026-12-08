@@ -197,3 +197,97 @@ export function smerProtiPogonu(
   const cilj = potiGonje.length ? najblizja(stojisce, potiGonje) : sredisce(obmocje)
   return cilj && razdalja(stojisce, cilj) > 5 ? azimut(stojisce, cilj) : null
 }
+
+/**
+ * Obris široke puščice vzdolž črte (smer gonje): telo enake širine, na koncu konica.
+ * Računa v lokalni ravnini v metrih (zadošča za razdalje pogona), vrne zaprt obroč.
+ * Širina je privzeto sorazmerna dolžini (12 %, 45–140 m).
+ */
+export function puscicaSmeri(tocke: readonly LatLng[], sirinaM?: number): LatLng[] {
+  if (tocke.length < 2) return []
+  const lat0 = (tocke[0]![0] * Math.PI) / 180
+  const mx = 111320 * Math.cos(lat0)
+  const my = 110540
+  const p = tocke.map(([la, lo]) => [lo * mx, la * my] as [number, number])
+  const nazaj = ([x, y]: [number, number]): LatLng => [y / my, x / mx]
+  const skupaj = dolzina(tocke)
+  if (skupaj < 1) return []
+  const w = sirinaM ?? Math.min(140, Math.max(45, skupaj * 0.12))
+  const glava = Math.min(w * 1.6, skupaj * 0.45)
+
+  // telo do začetka konice: odreži zadnji del črte za dolžino glave
+  const telo: [number, number][] = [p[0]!]
+  let ostane = skupaj - glava
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]!
+    const b = p[i]!
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (d >= ostane) {
+      const t = d ? ostane / d : 0
+      telo.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+      break
+    }
+    telo.push(b)
+    ostane -= d
+  }
+  const konec = p[p.length - 1]!
+
+  const normala = (i: number): [number, number] => {
+    const a = telo[Math.max(0, i - 1)]!
+    const b = telo[Math.min(telo.length - 1, i + 1)]!
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const n = Math.hypot(dx, dy) || 1
+    return [-dy / n, dx / n]
+  }
+  const levo: [number, number][] = []
+  const desno: [number, number][] = []
+  telo.forEach((t, i) => {
+    const [nx, ny] = normala(i)
+    // rahlo zoženje na začetku: puščica »izhaja« iz točke
+    const h = (w / 2) * (i === 0 ? 0.55 : 1)
+    levo.push([t[0] + nx * h, t[1] + ny * h])
+    desno.push([t[0] - nx * h, t[1] - ny * h])
+  })
+  const [nx, ny] = normala(telo.length - 1)
+  const baza = telo[telo.length - 1]!
+  const hg = w * 1.1
+  const obroc = [
+    ...levo,
+    [baza[0] + nx * hg, baza[1] + ny * hg] as [number, number],
+    konec,
+    [baza[0] - nx * hg, baza[1] - ny * hg] as [number, number],
+    ...desno.reverse(),
+  ]
+  return [...obroc, obroc[0]!].map(nazaj)
+}
+
+/**
+ * Točke na enakih razdaljah (v enotah, ki jih vrne `projekcija`, npr. zaslonskih pikslih)
+ * vzdolž črte, s smerjo. Za enakomerno razporejene puščice ne glede na gostoto oglišč.
+ */
+export function tockeVzdolz<T>(
+  tocke: readonly T[],
+  projekcija: (t: T) => [number, number],
+  razmik: number,
+  zamik = razmik / 2,
+): { x: number; y: number; kot: number }[] {
+  const p = tocke.map(projekcija)
+  const izhod: { x: number; y: number; kot: number }[] = []
+  let naslednja = zamik
+  let prevozeno = 0
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]!
+    const b = p[i]!
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+    // kot kot pri azimutu: 0 = navzgor, v smeri urinega kazalca (zaslon: y narašča navzdol)
+    const kot = (Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180) / Math.PI
+    while (d > 0 && naslednja <= prevozeno + d) {
+      const t = (naslednja - prevozeno) / d
+      izhod.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, kot })
+      naslednja += razmik
+    }
+    prevozeno += d
+  }
+  return izhod
+}

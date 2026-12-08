@@ -1,5 +1,17 @@
 import { clsx } from 'clsx'
-import { ArrowDown, ArrowUp, Footprints, MoveRight, Pentagon, Plus, Target, Trash2, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Eraser,
+  Footprints,
+  MoveRight,
+  Pentagon,
+  Plus,
+  RotateCcw,
+  Target,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Karta } from '@/karta/Karta'
 import { SlojPogona } from '@/karta/pogon'
@@ -41,6 +53,8 @@ export default function Pogoni() {
   const [osnutek, nastaviOsnutek] = useState<Geometrija | null>(null)
   const [izbor, nastaviIzbor] = useState<Izbrano[]>([])
   const [brisem, nastaviBrisem] = useState(false)
+  // »Nariši znova«: obstoječa risba se skrije in začne se novo risanje
+  const [znova, nastaviZnova] = useState(false)
   const lahkoUreja = jeVodstvoLova && !zaklenjen
   const pogon = pogoni.find((p) => p.id === izbranId) ?? pogoni[0] ?? null
 
@@ -92,7 +106,38 @@ export default function Pogoni() {
         })),
       )
     nastaviOsnutek(null)
+    nastaviZnova(false)
     nastaviNacin(n)
+  }
+
+  /** Obstoječa geometrija za trenutni način risanja (stabilna referenca, da Risanje ne utripa). */
+  const obstojeca = useMemo<Geometrija | null>(() => {
+    if (!pogon) return null
+    if (nacin === 'obmocje') return pogon.obmocje
+    if (nacin === 'smer') return pogon.smer_gonje
+    if (nacin === 'pot')
+      return pogon.pot_gonjacev?.coordinates[0]
+        ? { type: 'LineString', coordinates: pogon.pot_gonjacev.coordinates[0] }
+        : null
+    return null
+  }, [pogon, nacin])
+
+  function narisiZnova() {
+    nastaviOsnutek(null)
+    nastaviZnova(true)
+  }
+
+  function izbrisiRisbo() {
+    if (!pogon) return
+    const polje = { obmocje: 'obmocje', smer: 'smer_gonje', pot: 'pot_gonjacev' } as const
+    if (nacin !== 'obmocje' && nacin !== 'smer' && nacin !== 'pot') return
+    shrani.mutate(
+      { id: pogon.id, [polje[nacin]]: null },
+      {
+        onSuccess: () => (obvestila.uspeh('Risba je izbrisana.'), nastaviNacin('pregled')),
+        onError: (e: unknown) => obvestila.napaka(sporociloNapake(e)),
+      },
+    )
   }
 
   async function novPogon() {
@@ -285,18 +330,11 @@ export default function Pogoni() {
               )}
               {pogon.obmocje && <PrilagodiPogled geometrija={pogon.obmocje} />}
               <SlojTock tocke={oznake} ob={(id) => nacin === 'stojisca' && preklopiStojisce(id)} />
-              {nacin === 'obmocje' && (
-                <Risanje oblika="Polygon" zacetna={pogon.obmocje} ob={nastaviOsnutek} />
-              )}
-              {nacin === 'smer' && <Risanje oblika="Line" zacetna={pogon.smer_gonje} ob={nastaviOsnutek} />}
-              {nacin === 'pot' && (
+              {(nacin === 'obmocje' || nacin === 'smer' || nacin === 'pot') && (
                 <Risanje
-                  oblika="Line"
-                  zacetna={
-                    pogon.pot_gonjacev?.coordinates[0]
-                      ? { type: 'LineString', coordinates: pogon.pot_gonjacev.coordinates[0] }
-                      : null
-                  }
+                  key={`${nacin}-${znova ? 'znova' : 'uredi'}`}
+                  oblika={nacin === 'obmocje' ? 'Polygon' : 'Line'}
+                  zacetna={znova ? null : obstojeca}
                   ob={nastaviOsnutek}
                 />
               )}
@@ -314,18 +352,41 @@ export default function Pogoni() {
                 />
               )}
               {nacin !== 'pregled' && (
-                <div className="absolute inset-x-3 top-3 z-[1000] flex max-w-xl animate-vstop items-center gap-3 rounded-2xl bg-besedilo px-4 py-3 text-sm text-white shadow-senca">
+                <div className="absolute left-3 right-[104px] top-3 z-[1000] flex max-w-xl animate-vstop items-center gap-3 rounded-2xl bg-besedilo px-4 py-3 text-sm text-white shadow-senca">
                   <span className="flex-1 font-medium">
-                    {
-                      {
-                        stojisca:
-                          'Klikaj stojišča po vrsti od levega do desnega krila. Klik drugam doda začasno stojišče.',
-                        obmocje: 'Obkroži območje pogona; zaključi s klikom na prvo točko.',
-                        smer: 'Nariši puščico smeri gonje: začetek in konec, zaključi z dvojnim klikom.',
-                        pot: 'Nariši pot gonjačev od začetka do konca, zaključi z dvojnim klikom.',
-                      }[nacin]
-                    }
+                    {nacin !== 'stojisca' && obstojeca && !znova
+                      ? 'Premikaj oglišča, da popraviš risbo, ali jo nariši znova.'
+                      : {
+                          stojisca:
+                            'Klikaj stojišča po vrsti od levega do desnega krila. Klik drugam doda začasno stojišče.',
+                          obmocje: 'Obkroži območje pogona; zaključi s klikom na prvo točko.',
+                          smer: 'Nariši puščico smeri gonje: začetek in konec, zaključi z dvojnim klikom.',
+                          pot: 'Nariši pot gonjačev od začetka do konca, zaključi z dvojnim klikom.',
+                        }[nacin]}
                   </span>
+                  {nacin !== 'stojisca' && obstojeca && !znova && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={narisiZnova}
+                        className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 font-semibold hover:bg-white/10"
+                        title="Skrij obstoječo risbo in nariši novo"
+                      >
+                        <RotateCcw size={15} />
+                        <span className="hidden sm:inline">Nariši znova</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={izbrisiRisbo}
+                        disabled={shrani.isPending}
+                        className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 font-semibold text-red-200 hover:bg-white/10"
+                        title="Izbriši risbo"
+                      >
+                        <Eraser size={15} />
+                        <span className="hidden sm:inline">Izbriši</span>
+                      </button>
+                    </>
+                  )}
                   <Gumb
                     velikost="sm"
                     vrsta="zeleni"
