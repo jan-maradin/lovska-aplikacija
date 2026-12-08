@@ -1,0 +1,25 @@
+name: Napaka
+description: Nekaj ne deluje, kot bi moralo
+labels: [bug]
+body:
+  - type: textarea
+    id: kaj
+    attributes:
+      label: Kaj se zgodi
+      description: Kaj si naredil, kaj si pričakoval in kaj se je zgodilo.
+    validations:
+      required: true
+  - type: input
+    id: kje
+    attributes:
+      label: Kje
+      description: Stran ali pot (npr. /lov/…/razporeditev), naprava in brskalnik.
+  - type: dropdown
+    id: signal
+    attributes:
+      label: Signal
+      options: [S signalom, Brez signala, Ne vem]
+  - type: textarea
+    id: posnetek
+    attributes:
+      label: Posnetek zaslona ali sporočilo napake

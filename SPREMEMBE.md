@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Urejen repozitorij
+
+- **Kaj:** dokumenti v `docs/` (`NACRT.md` → `docs/nacrt.md`, `SHEMA-FAZA1.md` → `docs/shema-faza1.md`, `demo-lovska-aplikacija.md` → `docs/kontekst-demo.md`, `PRENOS.md` → `docs/podatki-karte-prenos.md`, `NOCNO-POROCILO.md` → `docs/arhiv/`); nov README s skladom, `docs/arhitektura.md`, `docs/podatki-karte.md`, `CONTRIBUTING.md`; v `.github/` predloge PR in issue, `CODEOWNERS`, Dependabot. Nastavitve GitHuba: samo squash merge, izbris vej po združitvi, zaščita `main` (zelen CI). Oznaka `v0.1.0-faza1`, veje `faza1/*` izbrisane.
+- **Zakaj:** pregleden repozitorij: jasno, kaj se uporablja kje in kako se dela.
+- **Baza:** brez sprememb. Stari vnosi spodaj omenjajo prejšnja imena datotek.
+- **Kako povrniti:** `git revert` squash commita; veje `faza1/*` obnoviš iz oznake ali s strani PR-ja (Restore branch); nastavitve v Settings → General / Branches.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Pot vsakega gonjača
 
 - **Kaj:** migracija `20261208062755_faza1_06_pot_gonjaca`: stolpec `razporeditev.pot` (LineString, GIST indeks, le za gonjače in vodnike psov). Aplikacija: risanje poti za vsakega gonjača, prikaz na karti lova in terenu, navigacija do začetka poti in opozorilo ob odmiku od poti.

@@ -6,7 +6,7 @@ Stanje: 7. 12. 2026. Načrt celotnega produkta po fazah, da je model podatkov od
 - Zgornja enota je **lovska družina (LD)**. Lovi in pogoni se ustvarjajo znotraj LD.
 - **Gostje in gonjači brez računa**: pridružijo se prek povezave ali QR kode (ime + telefon). Člani LD imajo pravi račun.
 - **Platforma**: zdaj nadaljujeva s spletno aplikacijo (obstoječi demo, Leaflet). Kasneje nativna aplikacija (GPS v ozadju, Bluetooth do LoRa naprav, zanesljivo delovanje brez signala).
-- Zavestno izpuščeno (iz [demo-lovska-aplikacija.md](demo-lovska-aplikacija.md)): kroglobrani in strelni sektorji, dnevnik individualnega lova, rezervacije prež, plačila.
+- Zavestno izpuščeno (iz [kontekst-demo.md](kontekst-demo.md)): kroglobrani in strelni sektorji, dnevnik individualnega lova, rezervacije prež, plačila.
 
 ---
 

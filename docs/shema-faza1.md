@@ -1,7 +1,7 @@
 # Shema baze: faza 1
 
 Stanje: 8. 12. 2026. Supabase projekt `dvhawcijjarlyrakwpsw` (osebni). **Migracije 01–03 so izvedene** (`supabase/migrations/`), 04 čaka na potrditev (`supabase/cakajoce/`).
-Izhodišče: [NACRT.md](NACRT.md), poglavja 2, 3 in 4 z oznako [1].
+Izhodišče: [nacrt.md](nacrt.md), poglavja 2, 3 in 4 z oznako [1].
 
 ## Razlike med predlogom in izvedbo
 

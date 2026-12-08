@@ -1,0 +1,28 @@
+# Posodobitve odvisnosti enkrat na mesec, združene v en PR na ekosistem.
+# Glavne različice so izključene: lokalni razvoj teče na Node 16 (Vite 4, Vitest 0.34);
+# nadgradnja na Vite 5+ / Vitest 1+ čaka na issue »Node 20 lokalno«.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: monthly
+    groups:
+      odvisnosti:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: 'odvisnosti(app)'
+    labels: [odvisnosti]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      akcije:
+        patterns: ['*']
+    commit-message:
+      prefix: 'odvisnosti(ci)'
+    labels: [odvisnosti]
