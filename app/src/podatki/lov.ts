@@ -25,12 +25,6 @@ export const kljuciLova = {
   pogoni: (lov: string) => ['pogoni', lov] as const,
 }
 
-export function imeUdelezenca(u: Pick<Udelezba, 'gost_ime' | 'profil'>): string {
-  if (u.profil && `${u.profil.ime} ${u.profil.priimek}`.trim())
-    return `${u.profil.ime} ${u.profil.priimek}`.trim()
-  return u.gost_ime ?? 'Udeleženec'
-}
-
 export function useLovi(ld: string | undefined) {
   return useQuery({
     queryKey: kljuciLova.lovi(ld ?? ''),
@@ -327,21 +321,7 @@ export function povezavaPrevzema(zeton: string): string {
   return `${window.location.origin}/prevzem/${zeton}`
 }
 
-/** Štetje prijav za vodjo: strelci, gonjači, psi, gostje. */
-export function prestej(udelezba: readonly Pick<Udelezba, 'odgovor' | 'zelena_vloga' | 'je_gost' | 'psi'>[]) {
-  const pride = udelezba.filter((u) => u.odgovor === 'pridem')
-  return {
-    pride: pride.length,
-    morda: udelezba.filter((u) => u.odgovor === 'morda').length,
-    nePride: udelezba.filter((u) => u.odgovor === 'ne_pridem').length,
-    brezOdgovora: udelezba.filter((u) => u.odgovor === 'vabljen').length,
-    strelci: pride.filter((u) => !u.zelena_vloga || u.zelena_vloga === 'strelec').length,
-    gonjaci: pride.filter((u) => u.zelena_vloga === 'gonjac' || u.zelena_vloga === 'gonjac_z_orozjem').length,
-    vodnikiPsov: pride.filter((u) => u.zelena_vloga === 'vodnik_psa').length,
-    psi: pride.reduce((s, u) => s + (u.psi?.length ?? 0), 0),
-    gostje: pride.filter((u) => u.je_gost).length,
-  }
-}
+export { imeUdelezenca, prestej } from '@/lib/udelezba'
 
 // ---------------------------------------------------------------------------
 // Razporeditev, žreb, zbor
