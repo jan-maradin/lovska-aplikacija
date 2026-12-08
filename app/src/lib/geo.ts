@@ -184,3 +184,16 @@ export function razdaljaDoCrte(t: LatLng, crta: readonly LatLng[]): number {
   }
   return naj
 }
+
+/**
+ * Smer pogleda stojišča proti pogonu: proti najbližji točki poti gonje (kot v demu),
+ * sicer proti sredini območja pogona; brez podatkov null.
+ */
+export function smerProtiPogonu(
+  stojisce: LatLng,
+  potiGonje: readonly LatLng[],
+  obmocje: readonly LatLng[],
+): number | null {
+  const cilj = potiGonje.length ? najblizja(stojisce, potiGonje) : sredisce(obmocje)
+  return cilj && razdalja(stojisce, cilj) > 5 ? azimut(stojisce, cilj) : null
+}

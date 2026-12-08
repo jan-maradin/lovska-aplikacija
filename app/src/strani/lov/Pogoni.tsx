@@ -280,6 +280,7 @@ export default function Pogoni() {
                   obmocje={pogon.obmocje}
                   potGonjacev={nacin === 'pot' ? null : pogon.pot_gonjacev}
                   smerGonje={nacin === 'smer' ? null : pogon.smer_gonje}
+                  napis={pogon.ime || `Pogon ${pogon.zap_st}`}
                 />
               )}
               {pogon.obmocje && <PrilagodiPogled geometrija={pogon.obmocje} />}

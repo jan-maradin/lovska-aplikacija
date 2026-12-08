@@ -3,6 +3,7 @@ import L from 'leaflet'
 import { useEffect, useRef } from 'react'
 import type { Geometrija, LatLng, Tocka } from '@/lib/geo'
 import { useKarta } from './Karta'
+import { ikonaZnacke, razberiRazred } from './oznake'
 
 const zaLeaflet = (g: Geometrija) => L.geoJSON(g as GeoJSON.GeoJsonObject)
 
@@ -58,15 +59,18 @@ export type OznakaTocke = {
   besedilo: string
   razred?: string
   naslov?: string
+  /** Smer pogleda (azimut) za stožec pri stojišču. */
+  smer?: number | null
+  ime?: string | null
 }
 
-export function ikonaStojisca(besedilo: string, razred = ''): L.DivIcon {
-  return L.divIcon({
-    className: '',
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-    html: `<div style="display:grid;place-items:center;width:34px;height:34px"><div class="st-oznaka ${razred}">${besedilo.replace(/[<>&"]/g, '')}</div></div>`,
-  })
+export function ikonaStojisca(
+  besedilo: string,
+  razred = '',
+  dodatno: { smer?: number | null; ime?: string | null } = {},
+): L.DivIcon {
+  const { stanje, tip } = razberiRazred(razred)
+  return ikonaZnacke(besedilo, { stanje, tip, ...dodatno })
 }
 
 /** Točke (stojišča, preže …) kot okrogle značke s številko; klik sproži `ob`. */
@@ -90,7 +94,7 @@ export function SlojTock({
     const skupina = L.layerGroup().addTo(map)
     for (const t of tocke) {
       const m = L.marker(t.polozaj, {
-        icon: ikonaStojisca(t.besedilo, t.razred),
+        icon: ikonaStojisca(t.besedilo, t.razred, { smer: t.smer, ime: t.ime }),
         draggable: vlecljive,
         zIndexOffset: 500,
         title: t.naslov ?? t.besedilo,

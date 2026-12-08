@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import { useEffect, useRef } from 'react'
 import { useKarta } from '@/karta/Karta'
+import { crtaSHalom, ikonaPina, ikonaPolozaja } from '@/karta/oznake'
 import { ikonaStojisca } from '@/karta/sloji'
 import { oblikujRazdaljo, razdalja, type LatLng } from '@/lib/geo'
 import type { Polozaj } from './useGps'
@@ -11,9 +12,9 @@ export type StojisceTerena = {
   polozaj: LatLng
   razred: '' | 'jaz' | 'levo' | 'desno'
   ime?: string | null
+  /** Smer pogleda proti pogonu (stožec pri stojišču). */
+  smer?: number | null
 }
-
-const ZBIR = `<div class="zbir-pin"><svg viewBox="0 0 38 46"><path class="pin" d="M19 45 C19 45 3 28 3 18 A16 16 0 0 1 35 18 C35 28 19 45 19 45 Z"/><path class="zastava" d="M14 9 V28 M14 10 H26 L23 14.5 L26 19 H14"/></svg></div>`
 
 /** Stojišča pogona z mano in sosedoma ter črtkanimi povezavami z razdaljami (kot v demu). */
 export function SlojStojiscTerena({
@@ -37,20 +38,7 @@ export function SlojStojiscTerena({
     for (const s of stojisca) {
       if (jaz && (s.razred === 'levo' || s.razred === 'desno')) {
         const barva = s.razred === 'levo' ? '#1f6fd1' : '#7b3fc4'
-        L.polyline([jaz.polozaj, s.polozaj], {
-          color: '#fff',
-          weight: 5,
-          opacity: 0.8,
-          lineCap: 'round',
-          interactive: false,
-        }).addTo(skupina)
-        L.polyline([jaz.polozaj, s.polozaj], {
-          color: barva,
-          weight: 2.5,
-          dashArray: '2 6',
-          lineCap: 'round',
-          interactive: false,
-        })
+        crtaSHalom([jaz.polozaj, s.polozaj], { barva, debelina: 3, crtkano: '1 8' })
           .bindTooltip(oblikujRazdaljo(razdalja(jaz.polozaj, s.polozaj)), {
             permanent: true,
             direction: 'center',
@@ -61,7 +49,8 @@ export function SlojStojiscTerena({
     }
     for (const s of stojisca)
       L.marker(s.polozaj, {
-        icon: ikonaStojisca(s.oznaka, s.razred),
+        // ime ob znački le pri meni in sosedih (da karta ostane pregledna)
+        icon: ikonaStojisca(s.oznaka, s.razred, { smer: s.smer, ime: s.razred ? s.ime : null }),
         zIndexOffset: s.razred === 'jaz' ? 1000 : 500,
         title: s.ime ?? `Stojišče ${s.oznaka}`,
       })
@@ -87,11 +76,10 @@ export function SlojZbora({ tocka }: { tocka: LatLng | null }) {
   useEffect(() => {
     if (!tocka) return
     const m = L.marker(tocka, {
-      icon: L.divIcon({ className: '', iconSize: [30, 38], iconAnchor: [15, 37], html: ZBIR }),
+      icon: ikonaPina('zbiralisce', 'Zbor'),
       title: 'Zbor',
-    })
-      .bindTooltip('Zbor', { permanent: true, direction: 'right', className: 'oznaka', offset: [12, -19] })
-      .addTo(map)
+      zIndexOffset: 800,
+    }).addTo(map)
     return () => {
       m.remove()
     }
@@ -106,29 +94,21 @@ export function SlojPolozaja({ polozaj, cilj }: { polozaj: Polozaj | null; cilj:
     if (!polozaj) return
     const skupina = L.layerGroup().addTo(map)
     if (cilj)
-      L.polyline([polozaj.tocka, cilj], {
-        color: '#0a84ff',
-        weight: 4,
-        dashArray: '1 8',
-        lineCap: 'round',
-        opacity: 0.9,
-        interactive: false,
-      }).addTo(skupina)
+      crtaSHalom([polozaj.tocka, cilj], { barva: '#0a84ff', debelina: 4, crtkano: '1 9', tok: true }).addTo(
+        skupina,
+      )
     L.circle(polozaj.tocka, {
       radius: polozaj.natancnost,
       color: '#0a84ff',
       weight: 1,
-      fillOpacity: 0.08,
+      opacity: 0.5,
+      fillOpacity: 0.1,
       interactive: false,
     }).addTo(skupina)
     L.marker(polozaj.tocka, {
-      icon: L.divIcon({
-        className: '',
-        iconSize: [18, 18],
-        iconAnchor: [9, 9],
-        html: '<div class="jaz-tocka"></div>',
-      }),
+      icon: ikonaPolozaja(),
       interactive: false,
+      zIndexOffset: 2000,
     }).addTo(skupina)
     return () => {
       skupina.remove()

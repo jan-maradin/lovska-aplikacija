@@ -474,7 +474,11 @@ export function useShraniPotGonjaca(lov: string) {
   const o = useQueryClient()
   return useMutation({
     mutationFn: async (v: { razporeditev: string; pot: string | null }) => {
-      const r = await supabase.from('razporeditev').update({ pot: v.pot }).eq('id', v.razporeditev).select('id')
+      const r = await supabase
+        .from('razporeditev')
+        .update({ pot: v.pot })
+        .eq('id', v.razporeditev)
+        .select('id')
       if (r.error) throw r.error
       if (!r.data?.length) throw { code: '42501', message: '' }
     },

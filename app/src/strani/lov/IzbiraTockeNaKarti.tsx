@@ -30,7 +30,7 @@ export function IzbiraTockeNaKarti({
       ...tocke.map((t) => ({
         id: t.id,
         polozaj: latLngTocke(t.polozaj),
-        besedilo: t.stevilka ?? t.ime?.[0] ?? '•',
+        besedilo: t.tip === 'stojisce' || t.tip === 'preza' ? (t.stevilka ?? t.ime ?? '•') : (t.ime ?? ''),
         razred: `tip-${t.tip}`,
       })),
       ...(p ? [{ id: '__izbrano', polozaj: p, besedilo: '★', razred: 'izbrano' }] : []),

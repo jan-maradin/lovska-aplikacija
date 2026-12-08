@@ -4,11 +4,12 @@ import { Karta } from '@/karta/Karta'
 import { SlojPogona } from '@/karta/pogon'
 import { SlojPotiGonjacev, type PotGonjaca } from '@/karta/potiGonjacev'
 import { RisbeNaKarti } from '@/karta/Risbe'
+import { BARVE_3D, type Sloji3D } from '@/karta/sloji3d'
 import { latLngTocke, PrilagodiPogled, SlojObmocja, SlojTock } from '@/karta/sloji'
 import { useAktivnaLd } from '@/postavitev/AktivnaLd'
 import { imeUdelezenca, useRazporeditev } from '@/podatki/lov'
 import { useLovisca } from '@/podatki/lovisce'
-import type { Crta } from '@/lib/geo'
+import { smerProtiPogonu, vLatLng, type Crta } from '@/lib/geo'
 import { SlojZbora } from '@/teren/SlojiTerena'
 import { useLovKontekst } from './Lov'
 
@@ -47,15 +48,64 @@ export default function KartaLova() {
   }, [vidni, poti])
   const oznake = useMemo(
     () =>
-      vidni.flatMap((p) =>
-        p.stojisca.map((s) => ({ id: s.id, polozaj: latLngTocke(s.polozaj), besedilo: s.oznaka })),
-      ),
-    [vidni],
+      vidni.flatMap((p) => {
+        const gonja = [
+          ...poti
+            .filter((x) => (razp.data ?? []).some((r) => r.id === x.id && r.pogon_id === p.id))
+            .flatMap((x) => x.pot.coordinates.map(vLatLng)),
+          ...(p.pot_gonjacev?.coordinates.flat().map(vLatLng) ?? []),
+        ]
+        const obmocje = p.obmocje?.coordinates[0]?.map(vLatLng) ?? []
+        return p.stojisca.map((s) => {
+          const polozaj = latLngTocke(s.polozaj)
+          return { id: s.id, polozaj, besedilo: s.oznaka, smer: smerProtiPogonu(polozaj, gonja, obmocje) }
+        })
+      }),
+    [vidni, poti, razp.data],
+  )
+
+  const sloji3d = useMemo<Sloji3D>(
+    () => ({
+      tocke: [
+        ...oznake.map((o) => ({ id: o.id, polozaj: o.polozaj, besedilo: o.besedilo })),
+        ...(lov.zbor_kraj
+          ? [
+              {
+                id: 'zbor',
+                polozaj: latLngTocke(lov.zbor_kraj),
+                besedilo: '',
+                barva: BARVE_3D.zbor,
+                zastava: true,
+              },
+            ]
+          : []),
+      ],
+      crte: [
+        ...poti.map((p) => ({
+          tocke: p.pot.coordinates.map(vLatLng),
+          barva: p.vodnikPsa ? BARVE_3D.vodnikPsa : BARVE_3D.gonja,
+          debelina: p.jaz ? 2 : 1.3,
+        })),
+        ...vidni.flatMap((p) =>
+          (p.pot_gonjacev?.coordinates ?? []).map((c) => ({ tocke: c.map(vLatLng), barva: BARVE_3D.gonja })),
+        ),
+      ],
+      obmocja: [
+        ...vidni
+          .filter((p) => p.obmocje)
+          .map((p) => ({ obroc: p.obmocje!.coordinates[0]!.map(vLatLng), barva: BARVE_3D.gonja })),
+        ...(meja?.coordinates[0]?.[0]
+          ? [{ obroc: meja.coordinates[0][0].map(vLatLng), barva: BARVE_3D.meja }]
+          : []),
+      ],
+      fokus: okvirLova ? okvirLova.coordinates.map(vLatLng) : undefined,
+    }),
+    [oznake, poti, vidni, lov.zbor_kraj, meja, okvirLova],
   )
 
   return (
     <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-2xl sm:border sm:border-rob/70 sm:shadow-kartica">
-      <Karta className="h-[calc(100dvh-260px)] min-h-[440px]">
+      <Karta className="h-[calc(100dvh-260px)] min-h-[440px]" sloji3d={sloji3d}>
         <SlojObmocja geometrija={meja} prilagodi={!okvirLova} />
         <PrilagodiPogled geometrija={okvirLova} maxZoom={17} />
         {vidni.map((p) => (
@@ -64,7 +114,8 @@ export default function KartaLova() {
             obmocje={p.obmocje}
             potGonjacev={p.pot_gonjacev}
             smerGonje={p.smer_gonje}
-            poudarjeno={izbran !== 'vsi'}
+            poudarjeno={izbran !== 'vsi' || pogoni.length === 1}
+            napis={p.ime || `Pogon ${p.zap_st}`}
           />
         ))}
         <SlojPotiGonjacev poti={poti} />

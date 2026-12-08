@@ -22,8 +22,12 @@ function preberiGlobalno(pot: string, ime: string): unknown {
   return JSON.parse(besedilo.slice(zacetek.length).replace(/;\s*$/, ''))
 }
 
-export function kartaIzDema(mapaDema: string): Plugin {
+// Višinski model za 3D: demo/podatki/teren_sirse.{json,b64.txt} (DMR ~8 m za celotno karto).
+const DATOTEKE_TERENA = ['teren_sirse.json', 'teren_sirse.b64.txt']
+
+export function kartaIzDema(mapaDema: string, mapaPodatkov?: string): Plugin {
   const mapa = resolve(mapaDema)
+  const podatki = mapaPodatkov ? resolve(mapaPodatkov) : null
   let izhod = 'dist'
   return {
     name: 'karta-iz-dema',
@@ -50,9 +54,17 @@ export function kartaIzDema(mapaDema: string): Plugin {
         res.setHeader('Cache-Control', 'public, max-age=3600')
         createReadStream(pot).pipe(res)
       })
+      server.middlewares.use('/teren', (req, res, naprej) => {
+        const ime = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/').replace(/^\//, '')
+        if (!podatki || !DATOTEKE_TERENA.includes(ime)) return naprej()
+        res.setHeader('Content-Type', ime.endsWith('.json') ? 'application/json' : 'text/plain; charset=utf-8')
+        res.setHeader('Cache-Control', 'public, max-age=3600')
+        createReadStream(join(podatki, ime)).pipe(res)
+      })
     },
     closeBundle() {
       cpSync(mapa, join(izhod, 'karta'), { recursive: true })
+      if (podatki) for (const ime of DATOTEKE_TERENA) cpSync(join(podatki, ime), join(izhod, 'teren', ime))
     },
   }
 }

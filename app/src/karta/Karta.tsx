@@ -2,10 +2,20 @@ import 'leaflet/dist/leaflet.css'
 import { clsx } from 'clsx'
 import L from 'leaflet'
 import { Layers, LocateFixed, Minus, Plus } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { IMENA_PODLAG, MEJE_KARTE, PodlagaKarte, VIR_KARTE, type VrstaPodlage } from './podlaga'
+import type { Sloji3D } from './sloji3d'
+
+// three.js je velik: naloži se šele ob prvem preklopu na 3D
+const Teren3D = lazy(() => import('./Teren3D'))
 
 const Kontekst = createContext<L.Map | null>(null)
+const Kontekst3D = createContext(false)
+
+/** Ali je vklopljen 3D pogled (orodja za risanje se takrat skrijejo). */
+export function useJe3D(): boolean {
+  return useContext(Kontekst3D)
+}
 
 /** Leaflet map za podrejene komponente (sloji, oznake). */
 export function useKarta(): L.Map {
@@ -25,9 +35,22 @@ type Lastnosti = {
   odmikSpodaj?: number
   kontrole?: boolean
   ob?: (map: L.Map) => void
+  /** Vsebina za 3D pogled; če je podana, se pokaže gumb »3D«. */
+  sloji3d?: Sloji3D
+  /** Klik na pin v 3D (id točke). */
+  ob3d?: (id: string) => void
 }
 
-export function Karta({ className, children, okvir, odmikSpodaj = 0, kontrole = true, ob }: Lastnosti) {
+export function Karta({
+  className,
+  children,
+  okvir,
+  odmikSpodaj = 0,
+  kontrole = true,
+  ob,
+  sloji3d,
+  ob3d,
+}: Lastnosti) {
   const vsebnik = useRef<HTMLDivElement>(null)
   const [map, nastaviMap] = useState<L.Map | null>(null)
   const podlaga = useRef<PodlagaKarte | null>(null)
@@ -37,6 +60,7 @@ export function Karta({ className, children, okvir, odmikSpodaj = 0, kontrole = 
   const [plastnice, nastaviPlastnice] = useState(false)
   const [meni, nastaviMeni] = useState(false)
   const [lociram, nastaviLociranje] = useState(false)
+  const [pogled3d, nastaviPogled3d] = useState(false)
 
   useEffect(() => {
     if (!vsebnik.current) return
@@ -85,11 +109,55 @@ export function Karta({ className, children, okvir, odmikSpodaj = 0, kontrole = 
 
   return (
     <div className={clsx('relative isolate overflow-hidden bg-[#2b2f2c]', className)}>
-      <div ref={vsebnik} className="absolute inset-0" />
-      {map && <Kontekst.Provider value={map}>{children}</Kontekst.Provider>}
+      <div
+        ref={vsebnik}
+        className={clsx('absolute inset-0', pogled3d && '[&_.leaflet-control-container]:hidden')}
+      />
+      {map && (
+        <Kontekst.Provider value={map}>
+          <Kontekst3D.Provider value={pogled3d}>{children}</Kontekst3D.Provider>
+        </Kontekst.Provider>
+      )}
+      {pogled3d && sloji3d && (
+        <Suspense
+          fallback={
+            <div className="absolute inset-0 z-[950] grid place-items-center bg-[#dfe8ee] text-sm font-semibold text-sivo">
+              Nalagam 3D …
+            </div>
+          }
+        >
+          <Teren3D sloji={sloji3d} podlaga={izbrana} odmikSpodaj={odmikSpodaj} ob={ob3d} />
+        </Suspense>
+      )}
       {kontrole && map && (
         <>
           <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-2">
+            {sloji3d && (
+              <div
+                className="flex rounded-xl bg-white p-1 shadow-senca"
+                role="radiogroup"
+                aria-label="Pogled"
+              >
+                {(['2D', '3D'] as const).map((v) => {
+                  const aktiven = (v === '3D') === pogled3d
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={aktiven}
+                      onClick={() => nastaviPogled3d(v === '3D')}
+                      className={clsx(
+                        'h-8 min-w-[40px] rounded-lg px-2 text-[13px] font-extrabold',
+                        aktiven ? 'bg-besedilo text-white' : 'text-sivo',
+                      )}
+                    >
+                      {v}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             <div className="relative">
               <button
                 type="button"
@@ -138,7 +206,7 @@ export function Karta({ className, children, okvir, odmikSpodaj = 0, kontrole = 
             </div>
           </div>
           <div
-            className="absolute right-3 z-[1000] flex flex-col gap-2"
+            className={clsx('absolute right-3 z-[1000] flex-col gap-2', pogled3d ? 'hidden' : 'flex')}
             style={{ bottom: `calc(${odmikSpodaj + 16}px + env(safe-area-inset-bottom))` }}
           >
             <button

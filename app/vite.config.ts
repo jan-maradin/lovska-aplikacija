@@ -15,7 +15,10 @@ if (!podpiraPwa)
 export default defineConfig({
   plugins: [
     react(),
-    kartaIzDema(fileURLToPath(new URL('../demo/karta', import.meta.url))),
+    kartaIzDema(
+      fileURLToPath(new URL('../demo/karta', import.meta.url)),
+      fileURLToPath(new URL('../demo/podatki', import.meta.url)),
+    ),
     // Aplikacija deluje brez signala: lupina je v precache, karte v predpomnilniku »karta«
     // (napolni ga gumb »Prenesi za brez signala«), podatki lova v IndexedDB.
     podpiraPwa &&
@@ -37,11 +40,11 @@ export default defineConfig({
           globPatterns: ['**/*.{js,css,html,svg,woff2}'],
           globIgnores: ['karta/**'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/karta\//],
+          navigateFallbackDenylist: [/^\/karta\//, /^\/teren\//],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
             {
-              urlPattern: ({ url }) => url.pathname.startsWith('/karta/'),
+              urlPattern: ({ url }) => url.pathname.startsWith('/karta/') || url.pathname.startsWith('/teren/'),
               handler: 'CacheFirst',
               options: { cacheName: 'karta', expiration: { maxEntries: 3000 } },
             },
