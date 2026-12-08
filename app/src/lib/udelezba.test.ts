@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imeUdelezenca, prestej } from './lov'
+import { imeUdelezenca, prestej } from '@/lib/udelezba'
 
 describe('prestej', () => {
   it('šteje samo tiste, ki pridejo, po vlogah; psi in gostje', () => {
@@ -28,12 +28,8 @@ describe('prestej', () => {
 
 describe('imeUdelezenca', () => {
   it('ime iz profila ali ime gosta', () => {
-    expect(
-      imeUdelezenca({ profil: { id: 'x', ime: 'Ana', priimek: 'Zupan', telefon: null }, gost_ime: null }),
-    ).toBe('Ana Zupan')
+    expect(imeUdelezenca({ profil: { ime: 'Ana', priimek: 'Zupan' }, gost_ime: null })).toBe('Ana Zupan')
     expect(imeUdelezenca({ profil: null, gost_ime: 'Gost' })).toBe('Gost')
-    expect(
-      imeUdelezenca({ profil: { id: 'x', ime: '', priimek: '', telefon: null }, gost_ime: 'Gašper' }),
-    ).toBe('Gašper')
+    expect(imeUdelezenca({ profil: { ime: '', priimek: '' }, gost_ime: 'Gašper' })).toBe('Gašper')
   })
 })
