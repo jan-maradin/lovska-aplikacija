@@ -385,14 +385,12 @@ export function useDodeli(lov: string) {
         ? await odstrani.or(`udelezba_id.eq.${v.udelezba},stojisce_pogona_id.eq.${v.stojisce}`)
         : await odstrani.eq('udelezba_id', v.udelezba)
       if (r1.error) throw r1.error
-      const r2 = await supabase
-        .from('razporeditev')
-        .insert({
-          pogon_id: v.pogon,
-          udelezba_id: v.udelezba,
-          stojisce_pogona_id: v.stojisce,
-          vloga: v.stojisce ? 'strelec' : (v.vloga ?? 'strelec'),
-        })
+      const r2 = await supabase.from('razporeditev').insert({
+        pogon_id: v.pogon,
+        udelezba_id: v.udelezba,
+        stojisce_pogona_id: v.stojisce,
+        vloga: v.stojisce ? 'strelec' : (v.vloga ?? 'strelec'),
+      })
       if (r2.error) throw r2.error
     },
     onSuccess: osvezi,
