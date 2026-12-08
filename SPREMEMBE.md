@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Angleški README s posnetki zaslona
+
+- **Kaj:** nov `README.md` v angleščini (problem, funkcije faze 1, arhitektura z diagramom, inženirske odločitve, sklad, zagon) s 3 posnetki aplikacije (demo LD) in 4 posnetki prototipa karte v `docs/slike/`; slovenski README premaknjen v `docs/README.sl.md` (popravljene povezave). V `STANJE.md` popravljena zastarela vrstica »aplikacija teče le lokalno«.
+- **Zakaj:** repozitorij je javen; README je predstavitev projekta za zunanje bralce, delovna dokumentacija ostane slovenska.
+- **Baza:** brez sprememb.
+- **Kako povrniti:** `git revert` squash commita.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Predogledi PR-jev prek GitHub Actions
 
 - **Kaj:** posel *Predogled na Cloudflare* v `.github/workflows/ci.yml`: gradnjo iz CI naloži z `wrangler versions upload --preview-alias pr-<n>` in povezavo zapiše v komentar PR-ja. Cloudflarove gradnje vej (beta `wrangler preview`) izklopljene, ker ne upoštevajo nastavitev gradnje. `account_id` v `app/wrangler.jsonc`.
