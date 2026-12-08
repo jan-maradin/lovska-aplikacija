@@ -9,6 +9,11 @@ Oblika: datum · kdo · kaj · kako povrniti.
 - **Zakaj:** faza 1 iz `NACRT.md`.
 - **Baza:** brez novih migracij (samo branje in zapisi prek RLS).
 - **Kako povrniti:** PR-ji #2–#8 niso združeni; povrnitev = ne združiti ali `git revert` združitvenega commita.
+## 2026-12-08 · Jan Maradin (izvedel Claude) · Pravice na tabelah
+
+- **Kaj:** migracija `20261208060702_faza1_05_pravice`: `authenticated` dobi SELECT/INSERT/UPDATE/DELETE na tabelah v `public` (vrstice še vedno omejuje RLS), odvzet mu je TRUNCATE (obide RLS), REFERENCES in TRIGGER; enako za prihodnje tabele.
+- **Zakaj:** projekt teh pravic privzeto ne dodeli; integracijski testi so pokazali, da odjemalec ne more brati ali pisati nobene tabele.
+- **Kako povrniti:** `revoke select, insert, update, delete on all tables in schema public from authenticated;`
 
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Baza faze 1 na Supabase
 
