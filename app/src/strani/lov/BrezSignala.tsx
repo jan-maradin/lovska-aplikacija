@@ -23,13 +23,13 @@ export function BrezSignala() {
         opis="Prenesi lov in karto na telefon, dokler imaš signal ali Wi-Fi na zboru."
       />
       <div className="space-y-3 p-4 sm:p-5">
-        {shranjen && (
+        {kartaPrenesena ? (
           <div className="flex items-center gap-2 text-sm font-semibold text-gozd-700">
             <CheckCircle2 size={18} /> Preneseno ob {oblikujCas(shranjen.preneseno)}
-            {shranjen.ploscic > 0 && (
-              <span className="font-normal text-sivo">· {shranjen.ploscic} kosov karte</span>
-            )}
+            <span className="font-normal text-sivo">· {shranjen.ploscic} kosov karte</span>
           </div>
+        ) : (
+          shranjen && <p className="text-sm text-sivo">Podatki lova so shranjeni, karta še ni prenesena.</p>
         )}
         {prenos.faza === 'karta' && (
           <div aria-live="polite">

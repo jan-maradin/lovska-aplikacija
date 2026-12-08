@@ -39,7 +39,8 @@ export function KarticaLova({
   zbor_cas: string | null
   stanje: Enums<'stanje_lova'>
   mojOdgovor?: Enums<'odgovor_vabila'> | null
-  prijavljenih: number
+  /** Število prijavljenih; brez vrednosti se ne prikaže (gost ga ne vidi v seznamu). */
+  prijavljenih?: number
 }) {
   const d = datumIzBaze(datum)
   const pretekel = stanje === 'koncan' || stanje === 'odpovedan'
@@ -81,7 +82,9 @@ export function KarticaLova({
               {mojOdgovor === 'vabljen' ? 'Odgovori' : ODGOVOR[mojOdgovor]}
             </Znacka>
           )}
-          <span className="text-[13px] text-sivo">{prijavljenih} prijavljenih</span>
+          {prijavljenih !== undefined && (
+            <span className="text-[13px] text-sivo">{prijavljenih} prijavljenih</span>
+          )}
         </div>
       </div>
       <ChevronRight

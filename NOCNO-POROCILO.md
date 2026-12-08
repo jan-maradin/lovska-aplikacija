@@ -37,9 +37,15 @@ Ko združiš PR1 v `main`, GitHub samodejno prestavi bazo PR2 na `main` in tako 
   - pri vstavljanju več vrstic so manjkajoči stolpci dobili NULL namesto privzete vrednosti;
   - »Divji Prašič« je imel veliko začetnico pri obeh besedah;
   - gumbi orodij pogona so se stiskali.
-- **Še ni preverjeno:**
-  - gost v brskalniku (pot je preverjena prek API);
-  - delo brez signala na pravem telefonu z nameščeno PWA.
+- **Pot gosta v brskalniku (telefon, čista seja):**
+  - povezava za goste, ime in telefon, anonimna prijava;
+  - lov, potrditev pravil;
+  - strani za člane preusmerijo na »Moji lovi«;
+  - objavljena razporeditev »Moje mesto: gonjač«;
+  - teren.
+  
+  Popravljeno: dva logotipa v glavi, »Profil« v navigaciji gosta, povezava nazaj na »Lovi«, »0 prijavljenih« na seznamu gosta, napis o poti gonje brez vrisane poti.
+- **Še ni preverjeno:** delo brez signala na pravem telefonu z nameščeno PWA.
 
 ## Kaj moraš narediti ti
 1. ✅ (narejeno) **Supabase → Authentication → Sign In / Providers:**

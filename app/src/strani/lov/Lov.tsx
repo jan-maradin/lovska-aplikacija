@@ -25,7 +25,7 @@ export function useLovKontekst(): KontekstLova {
 
 export default function Lov() {
   const { id = '' } = useParams()
-  const { uporabnik } = useSeja()
+  const { uporabnik, jeAnonimen } = useSeja()
   const { jeVodstvo, ld } = useAktivnaLd()
   const lov = useLov(id)
   const udelezba = useUdelezba(id)
@@ -53,7 +53,7 @@ export default function Lov() {
   return (
     <>
       <GlavaStrani
-        nazaj={{ do: '/lovi', oznaka: 'Lovi' }}
+        nazaj={jeAnonimen ? { do: '/gost', oznaka: 'Moji lovi' } : { do: '/lovi', oznaka: 'Lovi' }}
         nadnaslov={
           <span className="flex items-center gap-2 normal-case tracking-normal">
             <ZnackaStanja stanje={l.stanje} />

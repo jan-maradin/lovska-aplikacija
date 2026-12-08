@@ -306,8 +306,8 @@ export default function Teren() {
           </>
         ) : drugaVloga ? (
           <p className="py-2 text-center font-semibold">
-            V tem pogonu si {drugaVloga.vloga === 'vodnik_psa' ? 'vodnik psa' : 'gonjač'}. Oranžna črta je pot
-            gonje.
+            V tem pogonu si {drugaVloga.vloga === 'vodnik_psa' ? 'vodnik psa' : 'gonjač'}.
+            {pogon?.pot_gonjacev ? ' Oranžna črta je pot gonje.' : ' Pot gonje ti pokaže vodja gonje.'}
           </p>
         ) : (
           <>

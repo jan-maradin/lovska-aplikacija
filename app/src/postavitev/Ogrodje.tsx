@@ -169,7 +169,13 @@ export function Ogrodje() {
             <circle cx="44" cy="18" r="5" fill="#f4f1ea" />
           </svg>
         </Link>
-        <div className="min-w-0 flex-1">{ld ? <IzbiraLd kompaktno /> : <Logotip />}</div>
+        <div className="min-w-0 flex-1">
+          {ld ? (
+            <IzbiraLd kompaktno />
+          ) : (
+            <span className="text-[17px] font-extrabold tracking-tight">Skupni lov</span>
+          )}
+        </div>
         {!jeAnonimen && (
           <NavLink to="/profil" aria-label="Moj profil">
             <Avatar ime={ime} velikost={34} />
@@ -187,10 +193,13 @@ export function Ogrodje() {
         className="fixed inset-x-0 bottom-0 z-30 border-t print:hidden border-rob/70 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto flex max-w-md">
-          {[
-            ...postavke.slice(0, 4),
-            { do: '/profil', oznaka: 'Profil', ikona: <UserRound size={20} /> } as Postavka,
-          ].map((p) => (
+          {(jeAnonimen
+            ? postavke
+            : [
+                ...postavke.slice(0, 4),
+                { do: '/profil', oznaka: 'Profil', ikona: <UserRound size={20} /> } as Postavka,
+              ]
+          ).map((p) => (
             <NavLink
               key={p.do}
               to={p.do}
