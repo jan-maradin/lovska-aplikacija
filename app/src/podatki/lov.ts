@@ -1,0 +1,324 @@
+// Lov, udeležba, pogoni in stojišča pogona.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Enums, Tables, TablesInsert, TablesUpdate } from '@/lib/database.types'
+import type { Crta, Poligon, Tocka, VecCrt } from '@/lib/geo'
+import { obvezno } from '@/lib/napake'
+import { supabase } from '@/lib/supabase'
+
+export type Lov = Omit<Tables<'lov'>, 'zbor_kraj'> & { zbor_kraj: Tocka | null }
+export type Udelezba = Tables<'udelezba'> & {
+  profil: Pick<Tables<'profil'>, 'id' | 'ime' | 'priimek' | 'telefon'> | null
+  psi: { id: string; pes_id: string | null; ime_psa: string | null; pes: { ime: string } | null }[]
+}
+export type StojiscePogona = Omit<Tables<'stojisce_pogona'>, 'polozaj'> & { polozaj: Tocka }
+export type Pogon = Omit<Tables<'pogon'>, 'obmocje' | 'smer_gonje' | 'pot_gonjacev'> & {
+  obmocje: Poligon | null
+  smer_gonje: Crta | null
+  pot_gonjacev: VecCrt | null
+  stojisca: StojiscePogona[]
+}
+
+export const kljuciLova = {
+  lovi: (ld: string) => ['lovi', ld] as const,
+  lov: (id: string) => ['lov', id] as const,
+  udelezba: (lov: string) => ['udelezba', lov] as const,
+  pogoni: (lov: string) => ['pogoni', lov] as const,
+}
+
+export function useLovi(ld: string | undefined) {
+  return useQuery({
+    queryKey: kljuciLova.lovi(ld ?? ''),
+    enabled: !!ld,
+    queryFn: async () =>
+      obvezno(
+        await supabase
+          .from('lov')
+          .select('*, udelezba(id, profil_id, odgovor, je_gost, zelena_vloga)')
+          .eq('ld_id', ld!)
+          .order('datum', { ascending: false }),
+      ) as unknown as (Lov & {
+        udelezba: Pick<Udelezba, 'id' | 'profil_id' | 'odgovor' | 'je_gost' | 'zelena_vloga'>[]
+      })[],
+  })
+}
+
+export function useLov(id: string | undefined) {
+  return useQuery({
+    queryKey: kljuciLova.lov(id ?? ''),
+    enabled: !!id,
+    queryFn: async () =>
+      obvezno(
+        await supabase.from('lov').select('*, lovska_druzina(ime), lovisce(id, ime)').eq('id', id!).single(),
+      ) as unknown as Lov & { lovska_druzina: { ime: string }; lovisce: { id: string; ime: string } },
+  })
+}
+
+export function useUdelezba(lov: string | undefined) {
+  return useQuery({
+    queryKey: kljuciLova.udelezba(lov ?? ''),
+    enabled: !!lov,
+    queryFn: async () =>
+      obvezno(
+        await supabase
+          .from('udelezba')
+          .select(
+            '*, profil:profil!udelezba_profil_id_fkey(id, ime, priimek, telefon), psi:udelezba_pes(id, pes_id, ime_psa, pes(ime))',
+          )
+          .eq('lov_id', lov!)
+          .order('ustvarjeno'),
+      ) as unknown as Udelezba[],
+  })
+}
+
+export function usePogoni(lov: string | undefined) {
+  return useQuery({
+    queryKey: kljuciLova.pogoni(lov ?? ''),
+    enabled: !!lov,
+    queryFn: async () => {
+      const p = obvezno(
+        await supabase
+          .from('pogon')
+          .select('*, stojisca:stojisce_pogona(*)')
+          .eq('lov_id', lov!)
+          .order('zap_st'),
+      ) as unknown as Pogon[]
+      for (const x of p)
+        x.stojisca.sort(
+          (a, b) => a.zaporedje - b.zaporedje || a.oznaka.localeCompare(b.oznaka, 'sl', { numeric: true }),
+        )
+      return p
+    },
+  })
+}
+
+function useOsvezi(lov?: string, ld?: string) {
+  const o = useQueryClient()
+  return () => {
+    if (lov) {
+      o.invalidateQueries({ queryKey: kljuciLova.lov(lov) })
+      o.invalidateQueries({ queryKey: kljuciLova.udelezba(lov) })
+      o.invalidateQueries({ queryKey: kljuciLova.pogoni(lov) })
+    }
+    o.invalidateQueries({ queryKey: ld ? kljuciLova.lovi(ld) : ['lovi'] })
+  }
+}
+
+export function useNovLov(ld: string, vodja: string) {
+  const osvezi = useOsvezi(undefined, ld)
+  return useMutation({
+    mutationFn: async (v: Omit<TablesInsert<'lov'>, 'ld_id'>): Promise<string> => {
+      const r = await supabase
+        .from('lov')
+        .insert({ ...v, ld_id: ld, vodja_id: v.vodja_id ?? vodja })
+        .select('id')
+        .single()
+      if (r.error || !r.data) throw r.error
+      const id = (r.data as { id: string }).id
+      const u = await supabase.from('udelezba').insert({
+        lov_id: id,
+        profil_id: v.vodja_id ?? vodja,
+        odgovor: 'pridem',
+        odgovorjeno_ob: new Date().toISOString(),
+        zelena_vloga: 'strelec',
+      })
+      if (u.error) throw u.error
+      return id
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useKopirajLov(ld: string) {
+  const osvezi = useOsvezi(undefined, ld)
+  return useMutation({
+    mutationFn: async (v: { lov: string; datum: string; naziv?: string }) =>
+      obvezno(await supabase.rpc('kopiraj_lov', { p_lov: v.lov, p_datum: v.datum, p_naziv: v.naziv })),
+    onSuccess: osvezi,
+  })
+}
+
+export function useUrediLov(id: string, ld?: string) {
+  const osvezi = useOsvezi(id, ld)
+  return useMutation({
+    mutationFn: async (v: TablesUpdate<'lov'>) => {
+      const r = await supabase.from('lov').update(v).eq('id', id).select('id')
+      if (r.error) throw r.error
+      if (!r.data?.length) throw { code: '42501', message: '' }
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useIzbrisiLov(ld: string) {
+  const osvezi = useOsvezi(undefined, ld)
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const r = await supabase.from('lov').delete().eq('id', id).select('id')
+      if (r.error) throw r.error
+      if (!r.data?.length) throw { code: '42501', message: 'Izbrisati je mogoče le osnutek.' }
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useOdgovori(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (v: {
+      odgovor: Enums<'odgovor_vabila'>
+      vloga?: Enums<'vloga_lova'>
+      psi?: string[]
+      opomba?: string
+    }) =>
+      obvezno(
+        await supabase.rpc('odgovori_na_vabilo', {
+          p_lov: lov,
+          p_odgovor: v.odgovor,
+          p_vloga: v.vloga,
+          p_psi: v.psi,
+          p_opomba: v.opomba,
+        }),
+      ),
+    onSuccess: osvezi,
+  })
+}
+
+export function usePotrdiPravila(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async () => obvezno(await supabase.rpc('potrdi_pravila', { p_lov: lov })),
+    onSuccess: osvezi,
+  })
+}
+
+export function useDodajGosta(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (v: { ime: string; telefon?: string; vloga: Enums<'vloga_lova'> }) =>
+      obvezno(
+        await supabase.rpc('dodaj_gosta', {
+          p_lov: lov,
+          p_ime: v.ime,
+          p_telefon: v.telefon,
+          p_vloga: v.vloga,
+        }),
+      ),
+    onSuccess: osvezi,
+  })
+}
+
+export function usePovabi(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (profili: string[]) => {
+      const r = await supabase.from('udelezba').insert(profili.map((p) => ({ lov_id: lov, profil_id: p })))
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useUrediUdelezbo(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async ({ id, ...v }: TablesUpdate<'udelezba'> & { id: string }) => {
+      const r = await supabase.from('udelezba').update(v).eq('id', id).select('id')
+      if (r.error) throw r.error
+      if (!r.data?.length) throw { code: '42501', message: '' }
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useOdstraniUdelezbo(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const r = await supabase.from('udelezba').delete().eq('id', id)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useShraniPogon(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async ({ id, ...v }: Partial<TablesInsert<'pogon'>> & { id?: string }): Promise<string> => {
+      if (id) {
+        const r = await supabase.from('pogon').update(v).eq('id', id)
+        if (r.error) throw r.error
+        return id
+      }
+      const r = await supabase
+        .from('pogon')
+        .insert({ ...(v as TablesInsert<'pogon'>), lov_id: lov })
+        .select('id')
+        .single()
+      if (r.error || !r.data) throw r.error
+      return (r.data as { id: string }).id
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function useOdstraniPogon(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const r = await supabase.from('pogon').delete().eq('id', id)
+      if (r.error) throw r.error
+    },
+    onSuccess: osvezi,
+  })
+}
+
+/** Zamenja stojišča pogona z izbranimi (ohrani obstoječa, doda nova, odstrani izpuščena). */
+export function useNastaviStojisca(lov: string) {
+  const osvezi = useOsvezi(lov)
+  return useMutation({
+    mutationFn: async (v: {
+      pogon: string
+      obstojeca: StojiscePogona[]
+      izbrana: { stalna_tocka_id: string | null; oznaka: string; polozaj: string }[]
+    }) => {
+      const ostanejo = new Set(v.izbrana.map((s) => s.stalna_tocka_id).filter(Boolean))
+      const odstrani = v.obstojeca
+        .filter((s) => s.stalna_tocka_id && !ostanejo.has(s.stalna_tocka_id))
+        .map((s) => s.id)
+      if (odstrani.length) {
+        const r = await supabase.from('stojisce_pogona').delete().in('id', odstrani)
+        if (r.error) throw r.error
+      }
+      const ze = new Set(v.obstojeca.map((s) => s.stalna_tocka_id))
+      const nova = v.izbrana
+        .map((s, i) => ({ ...s, zaporedje: i }))
+        .filter((s) => !s.stalna_tocka_id || !ze.has(s.stalna_tocka_id))
+      if (nova.length) {
+        const r = await supabase
+          .from('stojisce_pogona')
+          .insert(nova.map((s) => ({ ...s, pogon_id: v.pogon })))
+        if (r.error) throw r.error
+      }
+      // vrstni red na liniji (za leve in desne sosede)
+      const poId = new Map(v.izbrana.map((s, i) => [s.stalna_tocka_id, i]))
+      for (const s of v.obstojeca) {
+        const i = s.stalna_tocka_id ? poId.get(s.stalna_tocka_id) : undefined
+        if (i !== undefined && i !== s.zaporedje) {
+          const r = await supabase.from('stojisce_pogona').update({ zaporedje: i }).eq('id', s.id)
+          if (r.error) throw r.error
+        }
+      }
+    },
+    onSuccess: osvezi,
+  })
+}
+
+export function povezavaZaGoste(zeton: string): string {
+  return `${window.location.origin}/pridruzi/${zeton}`
+}
+export function povezavaPrevzema(zeton: string): string {
+  return `${window.location.origin}/prevzem/${zeton}`
+}
+
+export { imeUdelezenca, prestej } from '@/lib/udelezba'

@@ -18,6 +18,15 @@ const Lovisce = lazy(() => import('./strani/lovisce/Lovisce'))
 const Clani = lazy(() => import('./strani/clani/Clani'))
 const Povabilo = lazy(() => import('./strani/clani/Povabilo'))
 const Psi = lazy(() => import('./strani/Psi'))
+const Lovi = lazy(() => import('./strani/lov/Lovi'))
+const NovLov = lazy(() => import('./strani/lov/NovLov'))
+const Lov = lazy(() => import('./strani/lov/Lov'))
+const PregledLova = lazy(() => import('./strani/lov/Pregled'))
+const Pogoni = lazy(() => import('./strani/lov/Pogoni'))
+const Udelezenci = lazy(() => import('./strani/lov/Udelezenci'))
+const GostDomov = lazy(() => import('./strani/gost/GostDomov'))
+const Pridruzi = lazy(() => import('./strani/gost/Pridruzi').then((m) => ({ default: m.Pridruzi })))
+const Prevzem = lazy(() => import('./strani/gost/Pridruzi').then((m) => ({ default: m.Prevzem })))
 
 export function App() {
   return (
@@ -34,10 +43,24 @@ export function App() {
                 </Route>
                 <Route path="/novo-geslo" element={<NovoGeslo />} />
                 <Route path="/povabilo/:zeton" element={<Povabilo />} />
+                <Route path="/pridruzi/:zeton" element={<Pridruzi />} />
+                <Route path="/prevzem/:zeton" element={<Prevzem />} />
+                <Route element={<SamoPrijavljeni dovoliGoste />}>
+                  <Route element={<Ogrodje />}>
+                    <Route path="/gost" element={<GostDomov />} />
+                    <Route path="/lov/:id" element={<Lov />}>
+                      <Route index element={<PregledLova />} />
+                      <Route path="pogoni" element={<Pogoni />} />
+                      <Route path="udelezenci" element={<Udelezenci />} />
+                    </Route>
+                  </Route>
+                </Route>
                 <Route element={<SamoPrijavljeni />}>
                   <Route element={<Ogrodje />}>
                     <Route index element={<Domov />} />
                     <Route path="/lovisce" element={<Lovisce />} />
+                    <Route path="/lovi" element={<Lovi />} />
+                    <Route path="/lovi/nov" element={<NovLov />} />
                     <Route path="/clani" element={<Clani />} />
                     <Route path="/psi" element={<Psi />} />
                     <Route path="/profil" element={<Profil />} />
