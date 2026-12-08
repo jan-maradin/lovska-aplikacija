@@ -98,9 +98,11 @@ function IzbiraLd({ kompaktno = false }: { kompaktno?: boolean }) {
 }
 
 export function Ogrodje() {
-  const { profil, odjava } = useSeja()
+  const { profil, odjava, jeAnonimen } = useSeja()
   const { ld } = useAktivnaLd()
-  const postavke = POSTAVKE.filter((p) => !p.zahtevaLd || ld)
+  const postavke = jeAnonimen
+    ? [{ do: '/gost', oznaka: 'Moji lovi', ikona: <CalendarDays size={20} />, konec: true }]
+    : POSTAVKE.filter((p) => !p.zahtevaLd || ld)
   const ime = polnoIme(profil)
 
   return (
@@ -133,7 +135,7 @@ export function Ogrodje() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-rob/70 p-3">
+        <div className={clsx('border-t border-rob/70 p-3', jeAnonimen && 'hidden')}>
           <div className="flex items-center gap-2">
             <NavLink
               to="/profil"
@@ -168,9 +170,11 @@ export function Ogrodje() {
           </svg>
         </Link>
         <div className="min-w-0 flex-1">{ld ? <IzbiraLd kompaktno /> : <Logotip />}</div>
-        <NavLink to="/profil" aria-label="Moj profil">
-          <Avatar ime={ime} velikost={34} />
-        </NavLink>
+        {!jeAnonimen && (
+          <NavLink to="/profil" aria-label="Moj profil">
+            <Avatar ime={ime} velikost={34} />
+          </NavLink>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">

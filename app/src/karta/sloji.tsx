@@ -131,3 +131,23 @@ export function KlikNaKarto({ ob, kazalec = true }: { ob: (p: LatLng) => void; k
 export function latLngTocke(t: Tocka): LatLng {
   return [t.coordinates[1], t.coordinates[0]]
 }
+
+/** Ob prvem izrisu prilagodi pogled geometriji (brez risanja). */
+export function PrilagodiPogled({
+  geometrija,
+  maxZoom = 17,
+}: {
+  geometrija: Geometrija | null | undefined
+  maxZoom?: number
+}) {
+  const map = useKarta()
+  const kljuc = geometrija ? JSON.stringify(geometrija).length + ':' + geometrija.type : ''
+  useEffect(() => {
+    if (!geometrija) return
+    const okvir = zaLeaflet(geometrija).getBounds()
+    if (okvir.isValid()) map.fitBounds(okvir, { padding: [40, 40], maxZoom })
+    // prilagodi le, ko se spremeni geometrija (ne ob vsakem izrisu)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, kljuc, maxZoom])
+  return null
+}
