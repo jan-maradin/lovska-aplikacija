@@ -19,8 +19,30 @@ CI (tipi, lint, testi, gradnja) je zelen. **V brskalniku s prijavo ni preverjeno
 
 Ko združiš PR1 v `main`, GitHub samodejno prestavi bazo PR2 na `main` in tako naprej. Spori niso pričakovani.
 
+## Preverjanje zjutraj (po vklopu nastavitev Auth)
+- **Integracijski testi RLS prek API: 15/15.** Našli so manjkajoče pravice na tabelah, popravljeno z migracijo `20261208060702_faza1_05_pravice` (v PR #1; ta tudi odvzame TRUNCATE, ki obide RLS).
+- **V brskalniku kot vodja, celotna pot:**
+  - prijava, lovišče;
+  - nov lov z zborom;
+  - pogon s 6 stojišči;
+  - povabilo 6 članov, objava (odgovori članov so šli prek RPC);
+  - žreb (4 strelci), gonjač v gonjo, objava razporeditve;
+  - »Moje mesto« s sosedi, teren na telefonu;
+  - prenos paketa (168 kosov karte v predpomnilniku);
+  - zbor s prisotnostjo in kontrolnim seznamom;
+  - odstrel, potrjeno in zaklenjeno poročilo.
+- **Popravljene napake:**
+  - karta na terenu je imela višino 0 in se ni približala stojiščem;
+  - zavajajoč napis »Posodobi«, ko karta še ni bila prenesena;
+  - pri vstavljanju več vrstic so manjkajoči stolpci dobili NULL namesto privzete vrednosti;
+  - »Divji Prašič« je imel veliko začetnico pri obeh besedah;
+  - gumbi orodij pogona so se stiskali.
+- **Še ni preverjeno:**
+  - gost v brskalniku (pot je preverjena prek API);
+  - delo brez signala na pravem telefonu z nameščeno PWA.
+
 ## Kaj moraš narediti ti
-1. **Supabase → Authentication → Sign In / Providers:**
+1. ✅ (narejeno) **Supabase → Authentication → Sign In / Providers:**
    - *Confirm email*: **OFF**;
    - *Allow anonymous sign-ins*: **ON**;
    - CAPTCHA zaenkrat **OFF**.
