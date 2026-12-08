@@ -23,6 +23,7 @@ Odpri http://localhost:5173. Karte (relief, ortofoto, gozd, plastnice) streže v
 | `npm run build` | produkcijska gradnja |
 | `npm run test:integracija` | RLS in RPC prek pravega API (glej spodaj) |
 | `npx vite-node scripts/seed-razvoj.ts` | razvojni podatki (LD Testna dolina, stojišča iz dema) |
+| `npx vite-node scripts/demo-lov.ts` | demo za predstavitev: 14 članov, lov danes (zbor, žreb, poti gonjačev, risbe) in potrjen jesenski lov |
 
 ## Integracijski testi in razvojni podatki
 
