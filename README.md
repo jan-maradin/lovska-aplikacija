@@ -53,7 +53,13 @@ Offline use is the main gap this app targets.
 **After**
 - Game tally per drive and the leader's report.
 
-The full plan by phases (live positions over LoRa mesh without signal, native app, statistics) is in [`docs/nacrt.md`](docs/nacrt.md) (Slovenian).
+## What's next
+
+- **Live tracking of participants with GPS devices.** The hunt leader and every hunter on a stand would see where the beaters and the dogs are during the drive. With mobile signal, phones send their position. In the forest, where there usually is none, positions would travel over a **LoRa mesh** (Meshtastic devices). The stands then act as fixed relays, and the dogs' GPS collars could feed in too. This is the main safety feature that no existing app solves without signal. Relay placement would be planned from line of sight on the LiDAR terrain model.
+- **Reporting during the hunt.** Shots, game taken and wounded game (with the place of the shot), stored offline and sent when there is signal.
+- **Native app.** Reliable GPS in the background, Bluetooth to the LoRa devices, larger offline maps.
+
+The full plan by phases is in [`docs/nacrt.md`](docs/nacrt.md) (Slovenian).
 
 ## Architecture
 
