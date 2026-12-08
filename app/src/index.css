@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  :focus-visible {
+    outline-color: #3d7e51;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---- karta: oznake (slog iz dema) ---- */
+.leaflet-container {
+  font: inherit;
+  background: #2b2f2c;
+}
+.leaflet-control-scale-line {
+  border-color: #1d2320;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+}
+.oznaka-plastnice span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font:
+    700 11px/1 system-ui,
+    sans-serif;
+  color: #5a2805;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 3px #fff;
+  pointer-events: none;
+}
+.st-oznaka {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #1d2320;
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s;
+}
+.st-oznaka.levo {
+  background: #1f6fd1;
+}
+.st-oznaka.desno {
+  background: #7b3fc4;
+}
+.st-oznaka.jaz {
+  background: #d6302b;
+  transform: scale(1.25);
+}
+.st-oznaka.jaz::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid #d6302b;
+  animation: utrip 1.8s ease-out infinite;
+}
+.st-oznaka.prazno {
+  background: #fff;
+  color: #1d2320;
+  box-shadow:
+    0 0 0 2px #1d2320,
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.st-oznaka.izbrano {
+  background: #1d7a3e;
+}
+.st-oznaka.tip-preza {
+  border-radius: 6px;
+}
+.st-oznaka.tip-drugo,
+.st-oznaka.tip-krmisce,
+.st-oznaka.tip-mejnik,
+.st-oznaka.tip-parkirisce,
+.st-oznaka.tip-zbiralisce {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  background: #5d6661;
+}
+@keyframes utrip {
+  from {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.leaflet-tooltip.razdalja,
+.leaflet-tooltip.oznaka {
+  background: #fff;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  font-weight: 800;
+  font-size: 13px;
+  padding: 3px 7px;
+  color: #1d2320;
+}
+.leaflet-tooltip.razdalja::before,
+.leaflet-tooltip.oznaka::before {
+  display: none;
+}
+.zbir-pin svg {
+  width: 30px;
+  height: 38px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.zbir-pin .pin {
+  fill: #1d7a3e;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.zbir-pin .zastava {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.jaz-tocka {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0a84ff;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 9px rgba(10, 132, 255, 0.25);
+}
+/* geoman: kontrole v slogu aplikacije */
+.leaflet-pm-toolbar .button-container a.leaflet-buttons-control-button {
+  width: 36px;
+  height: 36px;
+}
+@media print {
+  .ne-tiskaj {
+    display: none !important;
+  }
+}

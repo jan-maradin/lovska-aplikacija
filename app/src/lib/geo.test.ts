@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import {
+  azimut,
+  dolzina,
+  minuteHoje,
+  oblikujRazdaljo,
+  povrsinaHa,
+  primerjajOznake,
+  razdalja,
+  sosedje,
+  stranNeba,
+  vEwkt,
+} from './geo'
+
+const st1: [number, number] = [45.8776815, 14.3472372]
+const st2: [number, number] = [45.8784585, 14.3463275]
+
+describe('razdalja in azimut', () => {
+  it('razdalja med stojiščema iz dema je ~110 m', () => {
+    expect(razdalja(st1, st2)).toBeGreaterThan(100)
+    expect(razdalja(st1, st2)).toBeLessThan(120)
+  })
+  it('azimut proti severu je 0, proti vzhodu 90', () => {
+    expect(azimut([45, 14], [46, 14])).toBeCloseTo(0, 5)
+    expect(azimut([45, 14], [45, 14.001])).toBeCloseTo(90, 1)
+  })
+  it('strani neba', () => {
+    expect(stranNeba(0)).toBe('S')
+    expect(stranNeba(44)).toBe('SV')
+    expect(stranNeba(359)).toBe('S')
+    expect(stranNeba(-90)).toBe('Z')
+    expect(stranNeba(225)).toBe('JZ')
+  })
+  it('dolžina črte je vsota odsekov', () => {
+    expect(dolzina([st1, st2, st1])).toBeCloseTo(2 * razdalja(st1, st2), 6)
+  })
+})
+
+describe('oblikovanje', () => {
+  it('zaokroži na 5 m in preklopi na km', () => {
+    expect(oblikujRazdaljo(112)).toBe('110 m')
+    expect(oblikujRazdaljo(1530)).toBe('1,5 km')
+    expect(oblikujRazdaljo(Number.NaN)).toBe('–')
+  })
+  it('čas hoje', () => {
+    expect(minuteHoje(1000, 0)).toBe(15)
+    expect(minuteHoje(1000, 100)).toBe(25)
+    expect(minuteHoje(0)).toBe(1)
+  })
+})
+
+describe('sosedje', () => {
+  const linija = [
+    { id: 'a', oznaka: '1', polozaj: st1 },
+    { id: 'b', oznaka: '2', polozaj: st2 },
+    { id: 'c', oznaka: '3', polozaj: [45.879, 14.345] as [number, number] },
+  ]
+  it('srednje stojišče ima oba soseda', () => {
+    const s = sosedje(linija, 'b')
+    expect(s.levo?.stojisce.id).toBe('a')
+    expect(s.desno?.stojisce.id).toBe('c')
+  })
+  it('robno stojišče ima enega', () => {
+    expect(sosedje(linija, 'a').levo).toBeNull()
+    expect(sosedje(linija, 'c').desno).toBeNull()
+  })
+  it('neznano stojišče', () => {
+    expect(sosedje(linija, 'x')).toEqual({ levo: null, desno: null })
+  })
+})
+
+describe('EWKT', () => {
+  it('točka in zaprt poligon', () => {
+    expect(vEwkt({ type: 'Point', coordinates: [14.3, 45.8] })).toBe('SRID=4326;POINT(14.3 45.8)')
+    expect(
+      vEwkt({
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+          ],
+        ],
+      }),
+    ).toBe('SRID=4326;POLYGON((0 0,1 0,1 1,0 0))')
+  })
+})
+
+describe('površina in oznake', () => {
+  it('kvadrat 0,01° pri 45° je ~87 ha', () => {
+    const ha = povrsinaHa([
+      [45, 14],
+      [45, 14.01],
+      [45.01, 14.01],
+      [45.01, 14],
+    ])
+    expect(ha).toBeGreaterThan(80)
+    expect(ha).toBeLessThan(95)
+  })
+  it('naravni vrstni red oznak', () => {
+    expect(['10', '2', '1', '10a'].sort(primerjajOznake)).toEqual(['1', '2', '10', '10a'])
+  })
+})
