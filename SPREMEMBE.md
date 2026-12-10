@@ -11,6 +11,7 @@ Oblika: datum · kdo · kaj · kako povrniti.
   - dostop nekdanjih udeležencev, ki niso člani LD, poteče 14 dni po lovu; lovišče vidijo le okoli lova;
   - žreb po prisotnosti ne dodeli zaklenjenega stojišča odsotnemu;
   - člani le s povabilom; udeleženci, vodja in namestnik lova morajo biti člani LD;
+  - zadnji skrbnik ne more zapustiti LD (preverjanje je prej teklo s pravicami uporabnika in ga je RLS obšel);
   - zaklep po potrditvi poročila velja tudi za risbe; poročilo se potrdi samo z RPC;
   - gostje vidijo fotografije stojišč; nove tabele brez privzetih pravic za `anon`.
 

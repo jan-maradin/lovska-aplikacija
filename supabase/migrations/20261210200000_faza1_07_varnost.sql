@@ -408,6 +408,24 @@ $$;
 create trigger a_zakleni_ld before update or delete on public.clanstvo
   for each row execute function zasebno.zakleni_ld_clanstva();
 
+-- Preverjanje je teklo s pravicami uporabnika: ko zadnji skrbnik izbriše svoje članstvo, LD zaradi
+-- RLS ne vidi več, zato pogoj »LD obstaja« ni bil izpolnjen in je LD ostala brez skrbnika.
+create or replace function zasebno.vsaj_en_skrbnik() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_ld uuid := coalesce(old.ld_id, new.ld_id);
+begin
+  if exists (select 1 from public.lovska_druzina d where d.id = v_ld)
+     and not exists (
+       select 1 from public.clanstvo c
+       where c.ld_id = v_ld and 'skrbnik' = any (c.vloge)
+     ) then
+    raise exception 'Lovska družina mora imeti vsaj enega skrbnika' using errcode = 'check_violation';
+  end if;
+  return null;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 7. Zaklep po potrditvi poročila: tudi risbe lova; potrjeno poročilo ne mimo RPC
 -- ---------------------------------------------------------------------------
@@ -480,5 +498,5 @@ revoke execute on function public.zetoni_lova(uuid), public.zamenjaj_zeton_gostj
 grant execute on function public.zetoni_lova(uuid), public.zamenjaj_zeton_gostje(uuid) to authenticated;
 revoke execute on function
   zasebno.zetoni_streznik(), zasebno.preveri_povezavo_oseb(), zasebno.zakleni_ld_clanstva(),
-  zasebno.porocilo_le_rpc(), zasebno.najvec_s_povezavo()
+  zasebno.porocilo_le_rpc(), zasebno.najvec_s_povezavo(), zasebno.vsaj_en_skrbnik()
 from public, anon, authenticated;
