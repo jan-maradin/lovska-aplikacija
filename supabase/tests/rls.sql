@@ -34,6 +34,14 @@ declare
   v_zeton text;
   v_rez jsonb;
   v_risba_jaz uuid;
+  -- revizija varnosti (migracija 07)
+  u_gost2 uuid := gen_random_uuid();
+  v_lov20 uuid;
+  v_lov5 uuid;
+  v_pogon2 uuid;
+  v_ud_gost2 uuid;
+  v_ud_vodja uuid;
+  v_t text;
 begin
   -- -------------------------------------------------------------------------
   -- Priprava (kot postgres): uporabniki v auth.users; profil nastane s sprožilcem
@@ -46,7 +54,8 @@ begin
     (u_vodja, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-vodja@lov.test', '{"ime":"Vid","priimek":"Vodja"}', false),
     (u_tujec, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-tujec@lov.test', '{"ime":"Tone","priimek":"Tujec"}', false),
     (u_gost, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, '{}', true),
-    (u_potekel, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, '{}', true);
+    (u_potekel, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, '{}', true),
+    (u_gost2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, '{}', true);
 
   select count(*) into n from public.profil where id in (u_skrbnik, u_gost);
   if n = 2 then v_ok := v_ok + 1; else v_napake := v_napake || 'profil ni nastal ob registraciji'; end if;
@@ -379,6 +388,180 @@ begin
   end;
   reset role;
 
+
+  -- -------------------------------------------------------------------------
+  -- 14. Žetoni lova: samo vodstvo prek RPC; odjemalec jih ne more nastaviti
+  -- -------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', u_clan, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  begin
+    perform public.zetoni_lova(v_lov);
+    v_napake := v_napake || '14: član je dobil žetone lova';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_gost, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  set local role authenticated;
+  begin
+    perform public.zetoni_lova(v_lov);
+    v_napake := v_napake || '14: gost je dobil žetone lova';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_vodja, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select zeton_gostje into v_t from public.zetoni_lova(v_lov);
+  if v_t = v_zeton then v_ok := v_ok + 1; else v_napake := v_napake || '14: vodja ne dobi žetona za goste'; end if;
+  update public.lov set zeton_gostje = 'slab', zeton_zbor = 'slab' where id = v_lov;
+  select zeton_gostje into v_t from public.zetoni_lova(v_lov);
+  if v_t = v_zeton then v_ok := v_ok + 1; else v_napake := v_napake || '14: odjemalec je nastavil žeton'; end if;
+  v_t := public.zamenjaj_zeton_gostje(v_lov);
+  if v_t <> v_zeton and length(v_t) = 32 then v_ok := v_ok + 1; else v_napake := v_napake || '14: menjava žetona'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_gost2, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  set local role authenticated;
+  begin
+    perform public.pridruzi_se_lovu(v_zeton, 'Stara Povezava');
+    v_napake := v_napake || '14: stara povezava za goste še deluje';
+  exception when sqlstate 'P0002' then v_ok := v_ok + 1;
+  end;
+  -- ---------------------------------------------------------------------------
+  -- 15. Gost s povezavo kot strelec: čaka potrditev, do takrat ni v žrebu
+  -- ---------------------------------------------------------------------------
+  v_ud_gost2 := public.pridruzi_se_lovu(v_t, 'Sam Strelec', null, 'strelec');
+  select count(*) into n from public.udelezba where id = v_ud_gost2 and not vloga_potrjena;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '15: gost strelec ni čakal potrditve'; end if;
+  reset role;
+  v_zeton := v_t;
+
+  -- ---------------------------------------------------------------------------
+  -- 16. Žreb po prisotnosti: odsoten z zaklenjenim stojiščem ne dobi stojišča;
+  --     nepotrjen strelec ne gre v žreb
+  -- ---------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', u_vodja, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select id into v_ud_vodja from public.udelezba where lov_id = v_lov and profil_id = u_vodja;
+  insert into public.pogon (lov_id, zap_st, ime) values (v_lov, 2, 'Pogon 2') returning id into v_pogon2;
+  insert into public.stojisce_pogona (pogon_id, stalna_tocka_id, oznaka, polozaj, zaklenjeno_za)
+    select v_pogon2, t.id, t.stevilka, t.polozaj, case when t.stevilka = '1' then v_ud_clan end
+    from public.stalna_tocka t where t.lovisce_id = v_lovisce;
+  update public.udelezba set prisoten_ob = now() where id in (v_ud_vodja, v_ud_gost2);
+  v_rez := public.izvedi_zreb(v_pogon2);
+  select count(*) into n from public.razporeditev where pogon_id = v_pogon2 and udelezba_id = v_ud_clan;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '16: odsoten dobil zaklenjeno stojišče'; end if;
+  if (v_rez ->> 'zaklenjeni_odsotni')::int = 1 then v_ok := v_ok + 1; else v_napake := v_napake || ('16: povzetek ' || v_rez::text); end if;
+  select count(*) into n from public.razporeditev where pogon_id = v_pogon2 and udelezba_id = v_ud_gost2;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '16: nepotrjen strelec v žrebu'; end if;
+  select count(*) into n from public.razporeditev where pogon_id = v_pogon2 and udelezba_id = v_ud_vodja and stojisce_pogona_id is not null;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '16: prisoten vodja brez stojišča'; end if;
+  update public.udelezba set vloga_potrjena = true where id = v_ud_gost2;
+  v_rez := public.izvedi_zreb(v_pogon2);
+  select count(*) into n from public.razporeditev where pogon_id = v_pogon2 and udelezba_id = v_ud_gost2 and stojisce_pogona_id is not null;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '16: potrjen strelec ni dobil stojišča'; end if;
+
+  -- ---------------------------------------------------------------------------
+  -- 17. Povezovanje oseb le prek povabila / iz LD
+  -- ---------------------------------------------------------------------------
+  begin
+    insert into public.udelezba (lov_id, profil_id) values (v_lov, u_tujec);
+    v_napake := v_napake || '17: vodja je dodal ne-člana kot udeleženca';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  begin
+    update public.lov set namestnik_id = u_tujec where id = v_lov;
+    v_napake := v_napake || '17: namestnik ni član LD';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  update public.lov set namestnik_id = u_gospodar where id = v_lov;
+  get diagnostics n = row_count;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '17: namestnik iz LD ni uspel'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_skrbnik, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  begin
+    insert into public.clanstvo (ld_id, profil_id) values (v_ld, u_tujec);
+    v_napake := v_napake || '17: skrbnik je vpisal osebo brez povabila';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  select count(*) into n from public.profil where id = u_tujec;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '17: skrbnik vidi profil tujca'; end if;
+  reset role;
+
+  -- ---------------------------------------------------------------------------
+  -- 18. Dostop nekdanjega udeleženca (ne-člana, ne gosta) poteče; lovišče le okoli lova
+  -- ---------------------------------------------------------------------------
+  insert into public.lov (ld_id, lovisce_id, naziv, datum, vodja_id, stanje)
+    values (v_ld, v_lovisce, 'Lov pred 20 dnevi', current_date - 20, u_vodja, 'koncan') returning id into v_lov20;
+  insert into public.lov (ld_id, lovisce_id, naziv, datum, vodja_id, stanje)
+    values (v_ld, v_lovisce, 'Lov pred 5 dnevi', current_date - 5, u_vodja, 'koncan') returning id into v_lov5;
+  insert into public.udelezba (lov_id, profil_id, odgovor) values (v_lov20, u_tujec, 'pridem'), (v_lov5, u_tujec, 'pridem');
+  insert into public.udelezba (lov_id, profil_id, odgovor) values (v_lov20, u_clan, 'pridem');
+  perform set_config('request.jwt.claims', json_build_object('sub', u_tujec, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.lov where id = v_lov20;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '18: nekdanji udeleženec vidi lov po 20 dneh'; end if;
+  select count(*) into n from public.lov where id = v_lov5;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '18: udeleženec ne vidi lova izpred 5 dni'; end if;
+  select count(*) into n from public.stalna_tocka where lovisce_id = v_lovisce;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '18: nekdanji udeleženec vidi lovišče'; end if;
+  select count(*) into n from public.profil where id = u_clan;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '18: nekdanji udeleženec vidi profile'; end if;
+  reset role;
+  -- kontrola: član LD vidi star lov
+  perform set_config('request.jwt.claims', json_build_object('sub', u_clan, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.lov where id = v_lov20;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '18: član ne vidi starega lova svoje LD'; end if;
+  reset role;
+
+  -- ---------------------------------------------------------------------------
+  -- 19. Potekel gost ne potrjuje več pravil; fotografije stojišč vidi aktiven gost
+  -- ---------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', u_potekel, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  set local role authenticated;
+  begin
+    perform public.potrdi_pravila(v_lov_star);
+    v_napake := v_napake || '19: potekel gost je potrdil pravila';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  reset role;
+  insert into storage.objects (bucket_id, name) values ('fotografije', v_ld || '/test-tocka.jpg');
+  update public.stalna_tocka set foto_pot = v_ld || '/test-tocka.jpg' where lovisce_id = v_lovisce and stevilka = '1';
+  perform set_config('request.jwt.claims', json_build_object('sub', u_gost, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  set local role authenticated;
+  select count(*) into n from storage.objects where bucket_id = 'fotografije' and name = v_ld || '/test-tocka.jpg';
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '19: gost ne vidi fotografije stojišča'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', u_tujec, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from storage.objects where bucket_id = 'fotografije' and name = v_ld || '/test-tocka.jpg';
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '19: tujec vidi fotografijo stojišča'; end if;
+  reset role;
+
+  -- ---------------------------------------------------------------------------
+  -- 20. Potrjeno poročilo le prek RPC
+  -- ---------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', u_vodja, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  insert into public.porocilo (lov_id, potrjeno_ob, potrdil) values (v_lov5, now(), u_clan);
+  select count(*) into n from public.porocilo where lov_id = v_lov5 and potrjeno_ob is null and potrdil is null;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '20: poročilo potrjeno mimo RPC'; end if;
+  update public.porocilo set potrjeno_ob = now() where lov_id = v_lov5;
+  select count(*) into n from public.porocilo where lov_id = v_lov5 and potrjeno_ob is null;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || '20: poročilo potrjeno z urejanjem'; end if;
+  reset role;
+
+  -- ---------------------------------------------------------------------------
+  -- 21. Vse tabele v public imajo RLS; anon nima privzetih pravic za nove tabele
+  -- ---------------------------------------------------------------------------
+  select count(*) into n from pg_class c join pg_namespace s on s.oid = c.relnamespace
+  where s.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || ('21: tabel brez RLS: ' || n); end if;
+  select count(*) into n from pg_default_acl d
+  where d.defaclnamespace = 'public'::regnamespace and d.defaclobjtype = 'r'
+    and pg_get_userbyid(d.defaclrole) = 'postgres' and d.defaclacl::text like '%anon=%';
+  if n = 0 then v_ok := v_ok + 1; else v_napake := v_napake || '21: anon ima privzete pravice za nove tabele'; end if;
+
   -- -------------------------------------------------------------------------
   -- 12. Zaklep po potrditvi poročila
   -- -------------------------------------------------------------------------
@@ -404,6 +587,11 @@ begin
   begin
     update public.udelezba set prisoten_ob = now() where id = v_ud_clan;
     v_napake := v_napake || '12: sprememba udeležbe po zaklepu je uspela';
+  exception when check_violation then v_ok := v_ok + 1;
+  end;
+  begin
+    update public.risba set ime = 'Po zaklepu' where lov_id = v_lov and vidnost = 'vsi';
+    v_napake := v_napake || '12: sprememba risbe po zaklepu je uspela';
   exception when check_violation then v_ok := v_ok + 1;
   end;
   begin

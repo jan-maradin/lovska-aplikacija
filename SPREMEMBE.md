@@ -3,6 +3,22 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-10 · Jan Maradin (izvedel Claude) · Varnost baze po reviziji arhitekture
+
+- **Kaj:** migracija `faza1_07_varnost`:
+  - žetoni lova samo vodstvu prek RPC `zetoni_lova`, menjava povezave `zamenjaj_zeton_gostje`, žetone ustvarja samo strežnik;
+  - gost s povezavo, ki izbere vlogo z orožjem, gre v žreb šele po potrditvi vodje (`udelezba.vloga_potrjena`); največ 60 ljudi s povezavo na lov;
+  - dostop nekdanjih udeležencev, ki niso člani LD, poteče 14 dni po lovu; lovišče vidijo le okoli lova;
+  - žreb po prisotnosti ne dodeli zaklenjenega stojišča odsotnemu;
+  - člani le s povabilom; udeleženci, vodja in namestnik lova morajo biti člani LD;
+  - zaklep po potrditvi poročila velja tudi za risbe; poročilo se potrdi samo z RPC;
+  - gostje vidijo fotografije stojišč; nove tabele brez privzetih pravic za `anon`.
+
+  Aplikacija žetonov ne bere več iz tabel (izrecni seznami stolpcev). Člani v skriptah in testih se vpišejo s povabilom.
+- **Zakaj:** revizija arhitekture december 2026 (podrobnosti zasebno).
+- **Baza:** aditivno (nove funkcije, stolpec z privzeto vrednostjo, sprožilci, politika) in `create or replace` z istimi podpisi. Odvzem branja stolpcev z žetoni pride v ločeni migraciji, ko `main` žetonov ne bere več.
+- **Kako povrniti:** nova migracija, ki odstrani sprožilce `b_zetoni`, `c_povezava_oseb`, `a_zakleni_ld`, `e_zaklep` (risba), `e_zaklep_rpc` in politiko `fotografije_branje_udelezenci` ter obnovi telesa funkcij iz `faza1_02_rls.sql` in `faza1_03_rpc.sql`. Stolpec `vloga_potrjena` lahko ostane.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Angleški README s posnetki zaslona
 
 - **Kaj:** nov `README.md` v angleščini (problem, funkcije faze 1, arhitektura z diagramom, inženirske odločitve, sklad, zagon) s 3 posnetki aplikacije (demo LD) in 4 posnetki prototipa karte v `docs/slike/`; slovenski README premaknjen v `docs/README.sl.md` (popravljene povezave). V `STANJE.md` popravljena zastarela vrstica »aplikacija teče le lokalno«.

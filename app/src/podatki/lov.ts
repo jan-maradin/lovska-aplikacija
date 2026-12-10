@@ -5,8 +5,21 @@ import type { Crta, Poligon, Tocka, VecCrt } from '@/lib/geo'
 import { obvezno } from '@/lib/napake'
 import { supabase } from '@/lib/supabase'
 
-export type Lov = Omit<Tables<'lov'>, 'zbor_kraj'> & { zbor_kraj: Tocka | null }
-export type Udelezba = Tables<'udelezba'> & {
+// Žetonov (povezava za goste, QR zbora, osebna povezava gosta) aplikacija ne bere iz tabel:
+// vidi jih samo vodstvo prek RPC zetoni_lova. Zato izrecni seznami stolpcev namesto '*'.
+export const STOLPCI_LOVA =
+  'id, ld_id, lovisce_id, naziv, datum, zbor_cas, zbor_kraj, zbor_opis, opomba, pravila, vodja_id, ' +
+  'namestnik_id, stanje, rok_prijave, max_mest, predloga_iz, divji_prasic, kontrolni_seznam, ustvaril, ' +
+  'ustvarjeno, spremenjeno, razlicica'
+export const STOLPCI_UDELEZBE =
+  'id, lov_id, profil_id, gost_ime, gost_telefon, gostitelj_id, je_gost, odgovor, odgovorjeno_ob, ' +
+  'zelena_vloga, vloga_potrjena, dodatne_naloge, prisoten_ob, pravila_potrjena_ob, mentor_udelezba_id, ' +
+  'opomba, ustvaril, ustvarjeno, spremenjeno, razlicica'
+
+export type Lov = Omit<Tables<'lov'>, 'zbor_kraj' | 'zeton_gostje' | 'zeton_zbor'> & {
+  zbor_kraj: Tocka | null
+}
+export type Udelezba = Omit<Tables<'udelezba'>, 'zeton_prevzema'> & {
   profil: Pick<Tables<'profil'>, 'id' | 'ime' | 'priimek' | 'telefon'> | null
   psi: { id: string; pes_id: string | null; ime_psa: string | null; pes: { ime: string } | null }[]
 }
@@ -33,7 +46,7 @@ export function useLovi(ld: string | undefined) {
       obvezno(
         await supabase
           .from('lov')
-          .select('*, udelezba(id, profil_id, odgovor, je_gost, zelena_vloga)')
+          .select(`${STOLPCI_LOVA}, udelezba(id, profil_id, odgovor, je_gost, zelena_vloga)`)
           .eq('ld_id', ld!)
           .order('datum', { ascending: false }),
       ) as unknown as (Lov & {
@@ -48,7 +61,11 @@ export function useLov(id: string | undefined) {
     enabled: !!id,
     queryFn: async () =>
       obvezno(
-        await supabase.from('lov').select('*, lovska_druzina(ime), lovisce(id, ime)').eq('id', id!).single(),
+        await supabase
+          .from('lov')
+          .select(`${STOLPCI_LOVA}, lovska_druzina(ime), lovisce(id, ime)`)
+          .eq('id', id!)
+          .single(),
       ) as unknown as Lov & { lovska_druzina: { ime: string }; lovisce: { id: string; ime: string } },
   })
 }
@@ -62,7 +79,7 @@ export function useUdelezba(lov: string | undefined) {
         await supabase
           .from('udelezba')
           .select(
-            '*, profil:profil!udelezba_profil_id_fkey(id, ime, priimek, telefon), psi:udelezba_pes(id, pes_id, ime_psa, pes(ime))',
+            `${STOLPCI_UDELEZBE}, profil:profil!udelezba_profil_id_fkey(id, ime, priimek, telefon), psi:udelezba_pes(id, pes_id, ime_psa, pes(ime))`,
           )
           .eq('lov_id', lov!)
           .order('ustvarjeno'),
@@ -315,6 +332,29 @@ export function useNastaviStojisca(lov: string) {
       }
     },
     onSuccess: osvezi,
+  })
+}
+
+/** Povezava za goste in koda zbora: samo za vodstvo lova (RPC preveri pravice). */
+export function useZetoniLova(lov: string, omogoceno: boolean) {
+  return useQuery({
+    queryKey: ['zetoni-lova', lov],
+    enabled: omogoceno,
+    queryFn: async () => {
+      const vrstice = obvezno(await supabase.rpc('zetoni_lova', { p_lov: lov }))
+      const z = vrstice[0]
+      if (!z) throw { code: 'P0002', message: '' }
+      return z
+    },
+  })
+}
+
+/** Nova povezava za goste; stara preneha delovati. */
+export function useZamenjajZetonGostje(lov: string) {
+  const o = useQueryClient()
+  return useMutation({
+    mutationFn: async () => obvezno(await supabase.rpc('zamenjaj_zeton_gostje', { p_lov: lov })),
+    onSuccess: () => o.invalidateQueries({ queryKey: ['zetoni-lova', lov] }),
   })
 }
 

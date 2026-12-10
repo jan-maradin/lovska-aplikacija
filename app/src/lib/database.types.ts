@@ -680,6 +680,7 @@ export type Database = {
           prisoten_ob: string | null
           profil_id: string | null
           zelena_vloga: E['vloga_lova'] | null
+          vloga_potrjena: boolean
           zeton_prevzema: string | null
         }
         Insert: SledIns & {
@@ -698,6 +699,7 @@ export type Database = {
           prisoten_ob?: string | null
           profil_id?: string | null
           zelena_vloga?: E['vloga_lova'] | null
+          vloga_potrjena?: boolean
           zeton_prevzema?: string | null
         }
         Update: SledIns & {
@@ -716,6 +718,7 @@ export type Database = {
           prisoten_ob?: string | null
           profil_id?: string | null
           zelena_vloga?: E['vloga_lova'] | null
+          vloga_potrjena?: boolean
           zeton_prevzema?: string | null
         }
         Relationships: [
@@ -807,6 +810,8 @@ export type Database = {
       paket_lova: { Args: { p_lov: string }; Returns: Json }
       potrdi_porocilo: { Args: { p_lov: string; p_opombe?: string }; Returns: string }
       potrdi_pravila: { Args: { p_lov: string }; Returns: string }
+      zamenjaj_zeton_gostje: { Args: { p_lov: string }; Returns: string }
+      zetoni_lova: { Args: { p_lov: string }; Returns: { zeton_gostje: string; zeton_zbor: string }[] }
       povabilo_info: {
         Args: { p_zeton: string }
         Returns: { ld_ime: string; veljavno: boolean; vloge: E['vloga_ld'][] }[]

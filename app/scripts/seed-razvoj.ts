@@ -3,7 +3,7 @@
 // Ponoven zagon uporabi obstoječe račune in ustvari novo LD.
 import { readFileSync } from 'node:fs'
 import { loadEnv } from 'vite'
-import { clan } from '../tests/odjemalci'
+import { clan, vpisiVLd } from '../tests/odjemalci'
 
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))
 
@@ -27,21 +27,8 @@ async function main() {
   const db = vodja.db
 
   const ld = (await db.rpc('ustvari_ld', { p_ime: 'LD Testna dolina', p_sedez: 'Testna vas' })).data!
-  await db.from('clanstvo').insert(
-    ljudje
-      .slice(1)
-      .map((l, i) => ({
-        ld_id: ld,
-        profil_id: l.uid,
-        vloge:
-          i === 0
-            ? (['vodja_lova', 'clan'] as const)
-            : i === 5
-              ? (['pripravnik'] as const)
-              : (['clan'] as const),
-      }))
-      .map((v) => ({ ...v, vloge: [...v.vloge] })),
-  )
+  for (const [i, l] of ljudje.slice(1).entries())
+    await vpisiVLd(db, ld, l.db, i === 0 ? ['vodja_lova', 'clan'] : i === 5 ? ['pripravnik'] : ['clan'])
   const lovisce = (
     await db
       .from('lovisce')

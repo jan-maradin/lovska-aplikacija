@@ -47,3 +47,20 @@ export async function gost(): Promise<{ db: Odjemalec; uid: string }> {
 }
 
 export const nakljucno = () => Math.random().toString(36).slice(2, 8)
+
+/**
+ * Vpiše člana v LD tako kot aplikacija: skrbnik ustvari povabilo, član ga sprejme.
+ * Neposreden vpis v `clanstvo` baza zavrne (migracija 07), da skrbnik ne more »vpisati«
+ * poljubne osebe in prebrati njenega telefona.
+ */
+export async function vpisiVLd(
+  skrbnik: Odjemalec,
+  ld: string,
+  clovek: Odjemalec,
+  vloge: Database['public']['Enums']['vloga_ld'][] = ['clan'],
+): Promise<void> {
+  const p = await skrbnik.from('povabilo_clan').insert({ ld_id: ld, vloge }).select('zeton').single()
+  if (p.error || !p.data) throw new Error(`Povabilo: ${p.error?.message}`)
+  const s = await clovek.rpc('sprejmi_povabilo', { p_zeton: p.data.zeton })
+  if (s.error) throw new Error(`Sprejem povabila: ${s.error.message}`)
+}

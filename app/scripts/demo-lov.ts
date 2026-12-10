@@ -14,7 +14,7 @@
 // Če demo lova že obstajata, skripta ne naredi ničesar (potrjenega lova RLS ne dovoli izbrisati).
 import { readFileSync } from 'node:fs'
 import { loadEnv } from 'vite'
-import { clan, gost, type Odjemalec } from '../tests/odjemalci'
+import { clan, gost, vpisiVLd, type Odjemalec } from '../tests/odjemalci'
 
 Object.assign(process.env, loadEnv('development', process.cwd(), ''))
 
@@ -195,13 +195,8 @@ async function main() {
   const clani = ok(await vodja.from('clanstvo').select('profil_id').eq('ld_id', ld.id), 'člani')
   const ze = new Set(clani.map((c) => c.profil_id))
   const novi = Object.entries(LJUDJE).filter(([k]) => !ze.has(uid[k]!))
-  if (novi.length)
-    ok(
-      await vodja
-        .from('clanstvo')
-        .insert(novi.map(([k, c]) => ({ ld_id: ld.id, profil_id: uid[k]!, vloge: c.vloge ?? ['clan'] }))),
-      'članstvo',
-    )
+  // vpis s povabilom (neposreden vpis v clanstvo baza zavrne)
+  for (const [k, c] of novi) await vpisiVLd(vodja, ld.id, db[k]!, c.vloge ?? ['clan'])
   // pripravnik ima mentorja
   ok(
     await vodja
