@@ -3,7 +3,24 @@
 import L from 'leaflet'
 import { puscicaSmeri, tockeVzdolz, type LatLng } from '@/lib/geo'
 
-const varno = (s: string) => s.replace(/[<>&"]/g, '')
+const ZNAKI_HTML: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+
+/** Ubeži besedilo za vstavljanje v HTML oznake (imena, oznake stojišč vpišejo uporabniki). */
+export const varno = (s: string) => s.replace(/[&<>"']/g, (z) => ZNAKI_HTML[z]!)
+
+/** Barva iz baze je že preverjena (#rrggbb); tu še enkrat, ker gre v atribut HTML. */
+export const varnaBarva = (b: string | null | undefined, privzeta = '#d6302b') =>
+  b && /^#[0-9a-fA-F]{6}$/.test(b) ? b : privzeta
+
+/**
+ * Vsebina oblačka (tooltip): Leaflet niz vstavi kot HTML, element pa ne. Za vsako besedilo,
+ * ki ga lahko vpiše uporabnik (ime risbe, ime gosta), uporabi to, nikoli niza.
+ */
+export function besediloOblacka(besedilo: string): HTMLSpanElement {
+  const el = document.createElement('span')
+  el.textContent = besedilo
+  return el
+}
 
 export type StanjeStojisca = 'privzeto' | 'jaz' | 'levo' | 'desno' | 'prosto' | 'izbrano'
 export type VrstaTocke = 'stojisce' | 'preza' | 'zbiralisce' | 'parkirisce' | 'krmisce' | 'mejnik' | 'drugo'
@@ -72,7 +89,7 @@ export function ikonaZnacke(
 
 /** Pin s simbolom za kraje (zbor, parkirišče, krmišče, mejnik) in točkovne risbe. */
 export function ikonaPina(tip: VrstaTocke | 'risba', napis = '', barva?: string): L.DivIcon {
-  const [a, b] = barva ? [barva, barva] : BARVA_PINA[tip === 'risba' ? 'drugo' : tip]
+  const [a, b] = barva ? [varnaBarva(barva), varnaBarva(barva)] : BARVA_PINA[tip === 'risba' ? 'drugo' : tip]
   const glif =
     tip === 'zbiralisce'
       ? 'zastava'
