@@ -21,8 +21,8 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: npm
@@ -37,7 +37,7 @@ jobs:
           # Brez njega (npr. PR iz forka) gradnja vseeno uspe, predogled pa se ne objavi.
           VITE_SUPABASE_URL: https://dvhawcijjarlyrakwpsw.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-gradnja' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.event_name == 'pull_request'
         with:
           name: dist
@@ -54,36 +54,39 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    # Žeton Cloudflare ni v okolju celotnega posla: dobi ga le korak, ki nalaga različico.
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      IMA_NASTAVITVE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Manjkajoče nastavitve
-        if: env.CLOUDFLARE_API_TOKEN == '' || vars.VITE_SUPABASE_PUBLISHABLE_KEY == ''
+        if: env.IMA_NASTAVITVE != 'true'
         run: |
           echo "::warning::Predogled preskočen: nastavi secret CLOUDFLARE_API_TOKEN in variable VITE_SUPABASE_PUBLISHABLE_KEY (app/README.md, Objava)."
-      - uses: actions/download-artifact@v4
-        if: env.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: env.IMA_NASTAVITVE == 'true'
         with:
           name: dist
           path: app/dist
-      - uses: actions/setup-node@v4
-        if: env.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: env.IMA_NASTAVITVE == 'true'
         with:
           node-version: 20
       - name: Naloži različico z vzdevkom pr-${{ github.event.number }}
         id: nalozi
-        if: env.CLOUDFLARE_API_TOKEN != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+        if: env.IMA_NASTAVITVE == 'true'
         working-directory: app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx --yes wrangler@4 versions upload \
+          npx --yes wrangler@4.173.1 versions upload \
             --preview-alias "pr-${{ github.event.number }}" \
             --message "PR #${{ github.event.number }} @ ${GITHUB_SHA::7}" | tee izhod.txt
           url=$(grep -oE 'https://pr-[0-9]+-[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev' izhod.txt | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Povezava v PR
         if: steps.nalozi.outputs.url != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           URL: ${{ steps.nalozi.outputs.url }}
         with:

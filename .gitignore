@@ -7,3 +7,9 @@ __pycache__/
 
 # Lokalne nastavitve Claude Code
 .claude/settings.local.json
+
+# Zasebni osnutki, kontakti LD in varnostna poročila (repozitorij je javen)
+/zasebno/
+
+# Lokalno stanje Supabase CLI
+supabase/.temp/

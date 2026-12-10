@@ -20,6 +20,13 @@ Oblika: datum · kdo · kaj · kako povrniti.
 - **Baza:** aditivno (nove funkcije, stolpec z privzeto vrednostjo, sprožilci, politika) in `create or replace` z istimi podpisi. Odvzem branja stolpcev z žetoni pride v ločeni migraciji, ko `main` žetonov ne bere več.
 - **Kako povrniti:** nova migracija, ki odstrani sprožilce `b_zetoni`, `c_povezava_oseb`, `a_zakleni_ld`, `e_zaklep` (risba), `e_zaklep_rpc` in politiko `fotografije_branje_udelezenci` ter obnovi telesa funkcij iz `faza1_02_rls.sql` in `faza1_03_rpc.sql`. Stolpec `vloga_potrjena` lahko ostane.
 
+## 2026-12-10 · Jan Maradin (izvedel Claude) · Varnejši CI
+
+- **Kaj:** akcije v `ci.yml` pripete na SHA commita (Dependabot jih posodablja), `CLOUDFLARE_API_TOKEN` le v koraku, ki nalaga predogled, `wrangler` pripet na različico. `/zasebno/` in `supabase/.temp/` v `.gitignore`.
+- **Zakaj:** revizija arhitekture december 2026: premaknjena oznaka akcije ali nova različica wranglerja ne more prebrati žetona Cloudflare.
+- **Baza:** brez sprememb.
+- **Kako povrniti:** `git revert` squash commita.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Angleški README s posnetki zaslona
 
 - **Kaj:** nov `README.md` v angleščini (problem, funkcije faze 1, arhitektura z diagramom, inženirske odločitve, sklad, zagon) s 3 posnetki aplikacije (demo LD) in 4 posnetki prototipa karte v `docs/slike/`; slovenski README premaknjen v `docs/README.sl.md` (popravljene povezave). V `STANJE.md` popravljena zastarela vrstica »aplikacija teče le lokalno«.
