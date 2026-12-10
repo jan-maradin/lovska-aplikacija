@@ -10,10 +10,12 @@ import {
   povezavaPrisotnosti,
   usePrisotnost,
   useUrediLov,
+  useZetoniLova,
   type KontrolniSeznam,
 } from '@/podatki/lov'
 import { QrKoda } from '@/ui/Deli'
 import { Dialog } from '@/ui/Dialog'
+import { Vrtavka } from '@/ui/Vrtavka'
 import { Gumb } from '@/ui/Gumb'
 import { Kartica, KarticaGlava, Znacka } from '@/ui/Kartica'
 import { useObvestila } from '@/ui/Obvestila'
@@ -43,6 +45,8 @@ export default function Zbor() {
   const uredi = useUrediLov(lov.id, lov.ld_id)
   const obvestila = useObvestila()
   const [qr, nastaviQr] = useState(false)
+  // koda zbora je samo za vodstvo (stran Zbor je v meniju le vodstvu); naloži se ob odprtju QR
+  const zetoni = useZetoniLova(lov.id, qr)
   const seznam = (lov.kontrolni_seznam ?? {}) as KontrolniSeznam
   const postavke = POSTAVKE.filter((p) => !p.samoPrasic || lov.divji_prasic)
   const opravljeno = postavke.filter((p) => seznam[p.kljuc]).length
@@ -190,7 +194,17 @@ export default function Zbor() {
         sirina="sm"
       >
         <div className="flex justify-center pb-2">
-          <QrKoda vsebina={povezavaPrisotnosti(lov.zeton_zbor)} velikost={280} oznaka="QR koda zbora" />
+          {zetoni.data ? (
+            <QrKoda
+              vsebina={povezavaPrisotnosti(zetoni.data.zeton_zbor)}
+              velikost={280}
+              oznaka="QR koda zbora"
+            />
+          ) : zetoni.isError ? (
+            <p className="text-sm text-sivo">{sporociloNapake(zetoni.error)}</p>
+          ) : (
+            <Vrtavka />
+          )}
         </div>
       </Dialog>
     </div>

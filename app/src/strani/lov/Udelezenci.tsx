@@ -26,6 +26,8 @@ export default function Udelezenci() {
   const [povabi, nastaviPovabi] = useState(false)
   const [urejam, nastaviUrejam] = useState<Udelezba | null>(null)
   const imena = useMemo(() => new Map(udelezba.map((u) => [u.profil_id, imeUdelezenca(u)])), [udelezba])
+  const uredi = useUrediUdelezbo(lov.id)
+  const obvestila = useObvestila()
 
   return (
     <>
@@ -77,6 +79,9 @@ export default function Udelezenci() {
                           </div>
                           <div className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-sivo">
                             {u.zelena_vloga && <span>{VLOGA_LOVA[u.zelena_vloga]}</span>}
+                            {!u.vloga_potrjena && (
+                              <span className="font-semibold text-[#b4470b]">· čaka potrditev vodje</span>
+                            )}
                             {u.psi.length > 0 && (
                               <span>· psi: {u.psi.map((p) => p.pes?.ime ?? p.ime_psa).join(', ')}</span>
                             )}
@@ -99,6 +104,26 @@ export default function Udelezenci() {
                           >
                             <Phone size={18} />
                           </a>
+                        )}
+                        {jeVodstvoLova && !zaklenjen && !u.vloga_potrjena && (
+                          <Gumb
+                            vrsta="sekundarni"
+                            nalaga={uredi.isPending && uredi.variables?.id === u.id}
+                            onClick={() =>
+                              uredi.mutate(
+                                { id: u.id, vloga_potrjena: true },
+                                {
+                                  onSuccess: () =>
+                                    obvestila.uspeh(
+                                      `${ime} gre v žreb kot ${VLOGA_LOVA[u.zelena_vloga ?? 'strelec'].toLowerCase()}.`,
+                                    ),
+                                  onError: (e) => obvestila.napaka(sporociloNapake(e)),
+                                },
+                              )
+                            }
+                          >
+                            Potrdi
+                          </Gumb>
                         )}
                         {jeVodstvoLova && !zaklenjen && (
                           <button
