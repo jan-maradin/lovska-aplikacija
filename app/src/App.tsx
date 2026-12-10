@@ -52,8 +52,11 @@ export function App() {
                 <Route path="/povabilo/:zeton" element={<Povabilo />} />
                 <Route path="/pridruzi/:zeton" element={<Pridruzi />} />
                 <Route path="/prevzem/:zeton" element={<Prevzem />} />
-                <Route element={<SamoPrijavljeni dovoliGoste />}>
+                {/* teren dela tudi s poteklim žetonom brez signala (paket je v napravi) */}
+                <Route element={<SamoPrijavljeni dovoliGoste brezSignala />}>
                   <Route path="/teren/:id" element={<Teren />} />
+                </Route>
+                <Route element={<SamoPrijavljeni dovoliGoste />}>
                   <Route element={<Ogrodje />}>
                     <Route path="/gost" element={<GostDomov />} />
                     <Route path="/prisotnost/:zeton" element={<Prisotnost />} />
