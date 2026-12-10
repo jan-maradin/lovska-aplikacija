@@ -5,6 +5,7 @@ import { Layers, LocateFixed, Minus, Plus } from 'lucide-react'
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { IMENA_PODLAG, MEJE_KARTE, PodlagaKarte, VIR_KARTE, type VrstaPodlage } from './podlaga'
 import type { Sloji3D } from './sloji3d'
+import { ZOOM_BLIZU } from './zdruzevanje'
 
 // three.js je velik: naloži se šele ob prvem preklopu na 3D
 const Teren3D = lazy(() => import('./Teren3D'))
@@ -25,8 +26,6 @@ export function useKarta(): L.Map {
 }
 
 const KLJUC_PODLAGE = 'lov.podlaga'
-/** Od te povečave naprej so vse oznake polne (dvignjene, s stožci in šibronami). */
-const ZOOM_BLIZU = 16
 
 type Lastnosti = {
   className?: string
