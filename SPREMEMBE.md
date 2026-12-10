@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-10 · Jan Maradin (izvedel Claude) · Varnejši CI
+
+- **Kaj:** akcije v `ci.yml` pripete na SHA commita (Dependabot jih posodablja), `CLOUDFLARE_API_TOKEN` le v koraku, ki nalaga predogled, `wrangler` pripet na različico. `/zasebno/` in `supabase/.temp/` v `.gitignore`.
+- **Zakaj:** revizija arhitekture december 2026: premaknjena oznaka akcije ali nova različica wranglerja ne more prebrati žetona Cloudflare.
+- **Baza:** brez sprememb.
+- **Kako povrniti:** `git revert` squash commita.
+
 ## 2026-12-08 · Jan Maradin (izvedel Claude) · Angleški README s posnetki zaslona
 
 - **Kaj:** nov `README.md` v angleščini (problem, funkcije faze 1, arhitektura z diagramom, inženirske odločitve, sklad, zagon) s 3 posnetki aplikacije (demo LD) in 4 posnetki prototipa karte v `docs/slike/`; slovenski README premaknjen v `docs/README.sl.md` (popravljene povezave). V `STANJE.md` popravljena zastarela vrstica »aplikacija teče le lokalno«.
