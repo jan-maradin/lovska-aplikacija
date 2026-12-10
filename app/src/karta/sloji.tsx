@@ -29,9 +29,10 @@ export function SlojObmocja({
     const senca = zaLeaflet(geometrija).setStyle({
       color: '#000',
       weight: debelina + 4,
-      opacity: 0.25,
+      opacity: 0.35,
       fill: false,
       interactive: false,
+      className: 'oz-rob-senca',
     })
     const crta = zaLeaflet(geometrija).setStyle({
       color: barva,

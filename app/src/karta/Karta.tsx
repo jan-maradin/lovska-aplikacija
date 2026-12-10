@@ -25,6 +25,8 @@ export function useKarta(): L.Map {
 }
 
 const KLJUC_PODLAGE = 'lov.podlaga'
+/** Od te povečave naprej so vse oznake polne (dvignjene, s stožci in šibronami). */
+const ZOOM_BLIZU = 16
 
 type Lastnosti = {
   className?: string
@@ -75,6 +77,10 @@ export function Karta({
     })
     m.fitBounds(okvir ? L.latLngBounds(okvir as L.LatLngBoundsLiteral) : MEJE_KARTE, { padding: [24, 24] })
     L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(m)
+    // v oddaljenem pogledu so tuja stojišča ploska in brez stožcev (index.css, .karta-dalec)
+    const dalec = () => m.getContainer().classList.toggle('karta-dalec', m.getZoom() < ZOOM_BLIZU)
+    m.on('zoomend', dalec)
+    dalec()
     podlaga.current = new PodlagaKarte(m, izbrana, plastnice)
     nastaviMap(m)
     ob?.(m)
@@ -113,6 +119,13 @@ export function Karta({
         ref={vsebnik}
         className={clsx('absolute inset-0', pogled3d && '[&_.leaflet-control-container]:hidden')}
       />
+      {/* vinjeta: rahlo zatemnjeni robovi dajo karti globino in oznakam prednost */}
+      {!pogled3d && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-[800] shadow-[inset_0_0_70px_rgba(0,0,0,0.32)]"
+        />
+      )}
       {map && (
         <Kontekst.Provider value={map}>
           <Kontekst3D.Provider value={pogled3d}>{children}</Kontekst3D.Provider>

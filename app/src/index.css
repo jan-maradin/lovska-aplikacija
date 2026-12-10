@@ -79,164 +79,251 @@
   width: 36px;
   height: 36px;
 }
-/* ---- oblikovni sistem oznak (karta/oznake.ts) ---- */
-.oz-st {
+/* ---- oblikovni sistem oznak (karta/oznake.ts) ----
+   Oznake stojijo nad karto: senca na tleh, kratek steber, disk z bleščico. Črte so cevi s
+   senco na tleh in odsevom. Napisi so besedilo z belim robom črk (topografski slog). */
+.oz-dvig {
+  --s: 26px;
+  --h: 7px;
+  --f: 12.5px;
+  --c1: #5b6661;
+  --c2: #141a17;
   position: relative;
-  display: grid;
-  place-items: center;
   width: 40px;
   height: 40px;
+  color: #fff;
 }
-.oz-st__stozec {
+.oz-dvig > * {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 120px;
-  height: 120px;
-  margin: -60px 0 0 -60px;
+}
+.oz-dvig__senca {
+  left: calc(50% - var(--s) * 0.55);
+  top: calc(50% - var(--s) * 0.21);
+  width: calc(var(--s) * 1.1);
+  height: calc(var(--s) * 0.42);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0));
   pointer-events: none;
 }
-.oz-st__znak {
-  position: relative;
+.oz-dvig__stebel {
+  left: calc(50% - 1.5px);
+  top: calc(50% - var(--h) - 2px);
+  width: 3px;
+  height: calc(var(--h) + 2px);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #cfd3d1, #fff 45%, #b9bebb);
+  box-shadow: 0 0 0 0.6px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.oz-dvig__disk {
+  left: calc(50% - var(--s) / 2);
+  top: calc(50% - var(--h) - var(--s) + 1px);
   display: grid;
   place-items: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #353e39, #121715);
-  color: #fff;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, var(--c1), var(--c2) 72%);
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 0 0 3.4px rgba(0, 0, 0, 0.28),
+    0 7px 12px -3px rgba(0, 0, 0, 0.55),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.28),
+    inset 0 2px 2px rgba(255, 255, 255, 0.35);
   font:
-    800 13px/1 system-ui,
+    800 var(--f) / 1 system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
     sans-serif;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  box-shadow:
-    0 0 0 2.5px #fff,
-    0 4px 10px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: transform 0.2s;
+  transition:
+    width 0.2s,
+    height 0.2s,
+    top 0.2s,
+    left 0.2s;
 }
-.oz-st--preza .oz-st__znak {
-  border-radius: 9px;
-}
-.oz-st--jaz .oz-st__znak {
-  background: linear-gradient(180deg, #f2574f, #b8231f);
-  transform: scale(1.22);
-}
-.oz-st--jaz .oz-st__znak::after {
+.oz-dvig__disk::before {
   content: '';
   position: absolute;
-  inset: -7px;
-  border-radius: inherit;
-  border: 2.5px solid #e0362f;
-  animation: utrip 1.8s ease-out infinite;
-}
-.oz-st--levo .oz-st__znak {
-  background: linear-gradient(180deg, #3d8ef0, #1a5fb4);
-}
-.oz-st--desno .oz-st__znak {
-  background: linear-gradient(180deg, #9a5ee0, #6a2fb0);
-}
-.oz-st--izbrano .oz-st__znak {
-  background: linear-gradient(180deg, #34a55c, #1a6b37);
-}
-.oz-st--prosto .oz-st__znak {
-  background: #fff;
-  color: #1d2320;
-  box-shadow:
-    0 0 0 2px #1d2320,
-    0 0 0 4.5px rgba(255, 255, 255, 0.9),
-    0 4px 10px rgba(0, 0, 0, 0.35);
-}
-.oz-st__ime {
-  position: absolute;
-  top: 37px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #1d2320;
-  font:
-    700 11px/1.3 system-ui,
-    sans-serif;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  left: 20%;
+  right: 20%;
+  top: 6%;
+  height: 36%;
+  border-radius: 50%;
+  background: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
-.oz-pin {
+.oz-dvig__disk > * {
   position: relative;
-  width: 34px;
-  height: 46px;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
 }
-.oz-pin svg {
-  position: absolute;
-  inset: 0;
+.oz-dvig__disk b {
+  font: inherit;
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.35);
 }
-.oz-pin__glif {
-  position: absolute;
-  left: 9.5px;
-  top: 9.5px;
-  display: grid;
-  place-items: center;
+.oz-dvig--preza .oz-dvig__disk {
+  border-radius: 28%;
 }
-.oz-pin__napis {
-  position: absolute;
-  left: 31px;
-  top: 8px;
+.oz-dvig--jaz {
+  --s: 38px;
+  --h: 13px;
+  --f: 17px;
+  --c1: #ff7a6e;
+  --c2: #b01d19;
+}
+.oz-dvig--sosed,
+.oz-dvig--prosto {
+  --s: 30px;
+  --h: 9px;
+  --f: 14px;
+  --c1: #fff;
+  --c2: #d5dad7;
+  color: #1d2320;
+}
+.oz-dvig--prosto {
+  --s: 26px;
+  --h: 5px;
+  --f: 12.5px;
+  --c1: #fbfaf6;
+  --c2: #e2dccd;
+}
+.oz-dvig--sosed .oz-dvig__disk b,
+.oz-dvig--prosto .oz-dvig__disk b {
+  text-shadow: none;
+}
+.oz-dvig--izbrano {
+  --s: 30px;
+  --h: 9px;
+  --f: 14px;
+  --c1: #4fc77a;
+  --c2: #11592b;
+}
+.oz-dvig--pin {
+  --s: 30px;
+  --h: 10px;
+}
+.oz-dvig--konec {
+  --s: 26px;
+  --h: 8px;
+}
+.oz-dvig--konec.oz-dvig--cilj {
+  --s: 22px;
+  --h: 6px;
+}
+.oz-dvig__tla {
+  left: calc(50% - 27px);
+  top: calc(50% - 10px);
+  width: 54px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(214, 48, 43, 0.95);
+  animation: oz-tla 2.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes oz-tla {
+  from {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.oz-dvig__stozec {
+  left: calc(50% - 65px);
+  top: calc(50% - 65px);
+  width: 130px;
+  height: 130px;
+  overflow: visible;
+  pointer-events: none;
+}
+.oz-dvig__ime,
+.oz-dvig__napis {
   white-space: nowrap;
-  padding: 3px 8px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.96);
+  pointer-events: none;
+}
+.oz-dvig__ime {
+  left: 50%;
+  top: calc(50% + 8px);
+  transform: translateX(-50%);
+}
+.oz-dvig__napis {
+  left: calc(50% + var(--s) / 2 + 6px);
+  top: calc(50% - var(--h) - var(--s) / 2 - 7px);
+}
+/* oddaljen pogled (razred nastavi Karta.tsx): tuja stojišča so ploska in manjša, brez stožcev */
+.karta-dalec .oz-dvig--privzeto,
+.karta-dalec .oz-dvig--prosto {
+  --s: 18px;
+  --h: 0px;
+  --f: 10px;
+}
+.karta-dalec .oz-dvig--privzeto .oz-dvig__stebel,
+.karta-dalec .oz-dvig--prosto .oz-dvig__stebel,
+.karta-dalec .oz-dvig--privzeto .oz-dvig__ime,
+.karta-dalec .oz-dvig:not(.oz-dvig--jaz) .oz-dvig__stozec,
+.karta-dalec .oz-sibrona {
+  display: none;
+}
+.karta-dalec .oz-dvig--pin {
+  --s: 24px;
+  --h: 6px;
+}
+/* napis z belim robom črk */
+.oz-halo,
+.leaflet-tooltip.razdalja {
   color: #1d2320;
   font:
-    800 12px/1.2 system-ui,
+    750 12.5px/1 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
     sans-serif;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  text-shadow:
+    0 0 2px #fff,
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 4px #fff,
+    0 0 5px #fff,
+    0 3px 8px rgba(0, 0, 0, 0.35);
 }
-.oz-konec {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.38);
-}
-.oz-konec--zacetek {
-  background: #fff;
-  color: var(--b);
-  box-shadow:
-    inset 0 0 0 3px var(--b),
-    0 3px 9px rgba(0, 0, 0, 0.38);
-}
-.oz-konec--zacetek svg {
-  margin-left: 2px;
-}
-.oz-konec--konec {
-  background: #1d2320;
-  color: #fff;
-  box-shadow:
-    0 0 0 2.5px #fff,
-    0 3px 9px rgba(0, 0, 0, 0.4);
+.leaflet-tooltip.razdalja {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  font-size: 12px !important;
 }
 .oz-sibrona {
   filter: drop-shadow(0 0.5px 1px rgba(0, 0, 0, 0.45));
 }
 .oz-pot-senca {
-  filter: blur(3px);
+  filter: blur(3.5px);
+  transform: translateY(3.5px);
+}
+.oz-pot-sij {
+  transform: translateY(-0.8px);
 }
 .oz-gonja {
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+}
+/* pogon: mehka maska okolice, sij ob robu, rob dvignjen s senco navzven */
+.oz-maska {
+  filter: blur(6px);
+}
+.oz-rob-senca {
+  filter: blur(5px);
+  transform: translateY(4px);
+}
+.oz-rob-sij {
+  filter: blur(8px);
 }
 .oz-gps {
   position: relative;
   width: 22px;
   height: 22px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
 }
 .oz-gps::before {
   content: '';
@@ -250,45 +337,29 @@
   position: absolute;
   inset: 3px;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #3aa0ff, #0a6fe0);
-  box-shadow:
-    0 0 0 3px #fff,
-    0 2px 8px rgba(0, 0, 0, 0.4);
+  background: radial-gradient(circle at 35% 30%, #5cb2ff, #0a6fe0 70%);
+  box-shadow: 0 0 0 3px #fff;
 }
 .oz-obmocje {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transform: translate(-50%, -50%);
+  display: block;
+  transform: translate(-50%, -170%);
   white-space: nowrap;
-  padding: 4px 10px 4px 8px;
-  border-radius: 9999px;
-  background: rgba(17, 22, 20, 0.82);
-  color: #fff;
   font:
-    800 12px/1.2 system-ui,
+    850 11.5px/1 system-ui,
     sans-serif;
-  letter-spacing: 0.01em;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
-}
-.oz-obmocje i {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--b);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 .oz-tok {
-  stroke-dasharray: 1 14;
-  animation: oz-tok 1.1s linear infinite;
+  stroke-dasharray: 0.1 17;
+  animation: oz-tok 1.3s linear infinite;
 }
 @keyframes oz-tok {
   to {
-    stroke-dashoffset: -15;
+    stroke-dashoffset: -17.1;
   }
 }
-.leaflet-tooltip.razdalja,
 .leaflet-tooltip.oznaka {
   border: 1px solid rgba(0, 0, 0, 0.06) !important;
   border-radius: 9999px !important;
@@ -301,8 +372,11 @@
 @media (prefers-reduced-motion: reduce) {
   .oz-tok,
   .oz-gps::before,
-  .oz-st--jaz .oz-st__znak::after {
+  .oz-dvig__tla {
     animation: none;
+  }
+  .oz-dvig__tla {
+    display: none;
   }
 }
 

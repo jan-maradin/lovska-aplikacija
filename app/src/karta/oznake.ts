@@ -3,7 +3,13 @@
 import L from 'leaflet'
 import { puscicaSmeri, tockeVzdolz, type LatLng } from '@/lib/geo'
 
-const ZNAKI_HTML: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const ZNAKI_HTML: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
 
 /** Ubeži besedilo za vstavljanje v HTML oznake (imena, oznake stojišč vpišejo uporabniki). */
 export const varno = (s: string) => s.replace(/[&<>"']/g, (z) => ZNAKI_HTML[z]!)
@@ -35,20 +41,43 @@ const GLIF: Record<string, string> = {
   tocka: '<circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>',
   zacetek: '<path d="M9 7l8 5-8 5V7Z" fill="currentColor"/>',
   konec: '<path d="M7 21V4m0 1h10v7H7"/><path d="M12 5v7M7 8.5h10" stroke-width="1.4"/>',
+  cilj: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 }
 
+/** Hoja (gonjač): poln glif, zato posebej. */
+const GLIF_HOJA =
+  '<svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><circle cx="13.5" cy="4" r="2.2"/><path d="M10.6 8.2 8 9.6 6.8 13l1.8.6.9-2.4 1.2-.6-1.4 7L6 21.4l1.4 1.2 3.6-3.8.8-3 2 2.2V22h1.9v-5.8l-2.3-2.6.7-3.2 1 1.9 3.3 1.2.6-1.7-2.6-1-1.4-2.9a2.2 2.2 0 0 0-2.3-1.2l-2.1.3Z"/></svg>'
+
 const BARVA_PINA: Record<VrstaTocke, [string, string]> = {
-  stojisce: ['#2b332f', '#111614'],
-  preza: ['#2b332f', '#111614'],
-  zbiralisce: ['#2f9a55', '#1a6b37'],
-  parkirisce: ['#2f86e6', '#1a5fb4'],
-  krmisce: ['#b4733a', '#7d4a1d'],
-  mejnik: ['#7c8580', '#4f5753'],
-  drugo: ['#7c8580', '#4f5753'],
+  stojisce: ['#5b6661', '#141a17'],
+  preza: ['#5b6661', '#141a17'],
+  zbiralisce: ['#4fc77a', '#11592b'],
+  parkirisce: ['#5aa6ff', '#1652a3'],
+  krmisce: ['#d79a5f', '#6e3f17'],
+  mejnik: ['#a3aba7', '#4a524e'],
+  drugo: ['#a3aba7', '#4a524e'],
 }
 
 function svgGlif(ime: string, velikost = 15, barva = '#fff') {
-  return `<svg viewBox="0 0 24 24" width="${velikost}" height="${velikost}" fill="none" stroke="${barva}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${GLIF[ime] ?? GLIF.tocka}</svg>`
+  return `<svg viewBox="0 0 24 24" width="${velikost}" height="${velikost}" fill="none" stroke="${barva}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${GLIF[ime] ?? GLIF.tocka}</svg>`
+}
+
+/** Barva, premešana proti beli (f > 0) ali črni (f < 0); vhod je že preverjen #rrggbb. */
+export function odtenek(barva: string, f: number): string {
+  const b = varnaBarva(barva)
+  const cilj = f > 0 ? 255 : 0
+  const k = Math.abs(f)
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) => {
+        const v = parseInt(b.slice(i, i + 2), 16)
+        return Math.round(v + (cilj - v) * k)
+          .toString(16)
+          .padStart(2, '0')
+      })
+      .join('')
+  )
 }
 
 /** Iz starih razredov (»jaz«, »tip-preza« …) razbere stanje in vrsto. */
@@ -61,10 +90,39 @@ export function razberiRazred(razred = ''): { stanje: StanjeStojisca; tip: Vrsta
   return { stanje, tip }
 }
 
+/** Dvignjena značka: senca na tleh, steber in disk; sidro je točka na tleh (sredina 40×40). */
+function dvignjena(
+  razredi: string,
+  vsebina: string,
+  o: { slog?: string; tla?: string; stozec?: string; spodaj?: string; ob?: string } = {},
+): L.DivIcon {
+  return L.divIcon({
+    className: '',
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    tooltipAnchor: [0, -34],
+    html: `<div class="oz-dvig ${razredi}"${o.slog ? ` style="${o.slog}"` : ''}>${o.tla ?? ''}${o.stozec ?? ''}<i class="oz-dvig__senca"></i><i class="oz-dvig__stebel"></i><span class="oz-dvig__disk">${vsebina}</span>${o.spodaj ?? ''}${o.ob ?? ''}</div>`,
+  })
+}
+
+/** Stožec pogleda: preliv, ki z razdaljo ugasne; robova ugasneta enako. */
+function stozecPogleda(smer: number, barva: string, moc: number, robova: boolean): string {
+  const id = `ozs${barva.slice(1)}${Math.round(moc * 100)}`
+  return `<svg class="oz-dvig__stozec" viewBox="-65 -65 130 130" style="transform:rotate(${smer.toFixed(0)}deg)"><defs><radialGradient id="${id}" cx="0" cy="0" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${barva}" stop-opacity="${moc}"/><stop offset=".55" stop-color="${barva}" stop-opacity="${(moc * 0.45).toFixed(2)}"/><stop offset="1" stop-color="${barva}" stop-opacity="0"/></radialGradient><radialGradient id="${id}r" cx="0" cy="0" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${barva}" stop-opacity=".95"/><stop offset="1" stop-color="${barva}" stop-opacity="0"/></radialGradient></defs><path d="M0 0 L-27.2 -55.7 A62 62 0 0 1 27.2 -55.7 Z" fill="url(#${id})"/>${robova ? `<path d="M-27.2 -55.7 L0 0 L27.2 -55.7" fill="none" stroke="url(#${id}r)" stroke-width="1.6" stroke-linecap="round"/>` : ''}</svg>`
+}
+
+const BARVA_STOZCA: Record<string, [string, number]> = {
+  jaz: ['#d6302b', 0.55],
+  sosed: ['#1d2320', 0.35],
+  izbrano: ['#1a6b37', 0.4],
+  privzeto: ['#1d2320', 0.22],
+  prosto: ['#1d2320', 0.18],
+}
+
 /**
- * Značka stojišča: krog s številko, beli rob in mehka senca; stanje določa barvo
- * (jaz rdeča z utripom, levi modra, desni vijolična, prosto belo). Po želji
- * stožec smeri pogleda proti pogonu in ime pod značko.
+ * Značka stojišča: dvignjen disk s številko. Moje je rdeče in najvišje z valom na tleh, soseda
+ * (levo/desno) bela, ostala temna, prosta svetla. V oddaljenem pogledu (razred »karta-dalec«)
+ * so tuja stojišča ploska in manjša. Po želji stožec smeri pogleda in ime pod značko.
  */
 export function ikonaZnacke(
   oznaka: string,
@@ -73,23 +131,27 @@ export function ikonaZnacke(
   const stanje = o.stanje ?? 'privzeto'
   const tip = o.tip ?? 'stojisce'
   if (tip !== 'stojisce' && tip !== 'preza') return ikonaPina(tip, oznaka)
-  const stozec =
-    o.smer !== undefined && o.smer !== null
-      ? `<svg class="oz-st__stozec" viewBox="0 0 120 120" style="transform:rotate(${o.smer.toFixed(0)}deg)"><defs><radialGradient id="g" cx="60" cy="60" r="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L38 6 A58 58 0 0 1 82 6 Z" fill="url(#g)"/></svg>`
-      : ''
-  const ime = o.ime ? `<span class="oz-st__ime">${varno(o.ime)}</span>` : ''
-  return L.divIcon({
-    className: '',
-    iconSize: [40, 40],
-    iconAnchor: [20, 20],
-    tooltipAnchor: [0, -18],
-    html: `<div class="oz-st oz-st--${stanje}${tip === 'preza' ? ' oz-st--preza' : ''}">${stozec}<span class="oz-st__znak">${varno(oznaka)}</span>${ime}</div>`,
-  })
+  const vrsta = stanje === 'levo' || stanje === 'desno' ? 'sosed' : stanje
+  const [barvaStozca, moc] = BARVA_STOZCA[vrsta]!
+  return dvignjena(
+    `oz-dvig--${vrsta}${tip === 'preza' ? ' oz-dvig--preza' : ''}`,
+    `<b>${varno(oznaka)}</b>`,
+    {
+      tla: vrsta === 'jaz' ? '<i class="oz-dvig__tla"></i>' : '',
+      stozec:
+        o.smer !== undefined && o.smer !== null
+          ? stozecPogleda(o.smer, barvaStozca, moc, vrsta === 'jaz' || vrsta === 'sosed')
+          : '',
+      spodaj: o.ime ? `<span class="oz-dvig__ime oz-halo">${varno(o.ime)}</span>` : '',
+    },
+  )
 }
 
-/** Pin s simbolom za kraje (zbor, parkirišče, krmišče, mejnik) in točkovne risbe. */
+/** Dvignjen žeton s simbolom za kraje (zbor, parkirišče, krmišče, mejnik) in točkovne risbe. */
 export function ikonaPina(tip: VrstaTocke | 'risba', napis = '', barva?: string): L.DivIcon {
-  const [a, b] = barva ? [varnaBarva(barva), varnaBarva(barva)] : BARVA_PINA[tip === 'risba' ? 'drugo' : tip]
+  const [a, b] = barva
+    ? [odtenek(barva, 0.3), odtenek(barva, -0.35)]
+    : BARVA_PINA[tip === 'risba' ? 'drugo' : tip]
   const glif =
     tip === 'zbiralisce'
       ? 'zastava'
@@ -100,28 +162,21 @@ export function ikonaPina(tip: VrstaTocke | 'risba', napis = '', barva?: string)
           : tip === 'mejnik'
             ? 'mejnik'
             : 'tocka'
-  const id = `p${Math.random().toString(36).slice(2, 8)}`
-  return L.divIcon({
-    className: '',
-    iconSize: [34, 46],
-    iconAnchor: [17, 43],
-    tooltipAnchor: [0, -38],
-    html: `<div class="oz-pin"><svg viewBox="0 0 34 46" width="34" height="46"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><ellipse cx="17" cy="43" rx="6" ry="2.2" fill="rgba(0,0,0,.35)"/><path d="M17 42 C17 42 3.5 27.5 3.5 17 A13.5 13.5 0 0 1 30.5 17 C30.5 27.5 17 42 17 42 Z" fill="url(#${id})" stroke="#fff" stroke-width="2.2"/></svg><span class="oz-pin__glif">${svgGlif(glif)}</span>${napis ? `<span class="oz-pin__napis">${varno(napis)}</span>` : ''}</div>`,
+  return dvignjena('oz-dvig--pin', svgGlif(glif, 16), {
+    slog: `--c1:${a};--c2:${b}`,
+    ob: napis
+      ? `<span class="oz-dvig__napis oz-halo" style="color:${odtenek(b, -0.2)}">${varno(napis)}</span>`
+      : '',
   })
 }
 
-/**
- * Začetek ali konec poti (gonjač): začetek je bel obroč v barvi poti s polnim trikotnikom,
- * konec temna značka z zastavico.
- */
+/** Začetek (hoja) ali konec (puščica) poti: dvignjen žeton v barvi poti. */
 export function ikonaKoncaPoti(vrsta: 'zacetek' | 'konec', barva: string): L.DivIcon {
-  const glif = vrsta === 'zacetek' ? svgGlif('zacetek', 13, barva) : svgGlif('konec', 13)
-  return L.divIcon({
-    className: '',
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
-    html: `<div class="oz-konec oz-konec--${vrsta}" style="--b:${barva}">${glif}</div>`,
-  })
+  return dvignjena(
+    `oz-dvig--konec${vrsta === 'konec' ? ' oz-dvig--cilj' : ''}`,
+    vrsta === 'zacetek' ? GLIF_HOJA : svgGlif('cilj', 13),
+    { slog: `--c1:${odtenek(barva, 0.3)};--c2:${odtenek(barva, -0.25)}` },
+  )
 }
 
 /** Šibrona v črti poti: bela, ostra, z rahlo senco; obrnjena v smer hoje. */
@@ -135,8 +190,8 @@ function ikonaSibrone(kot: number, velikost: number): L.DivIcon {
 }
 
 /**
- * Pot na karti v slogu sodobnih navigacij: mehka senca, bel rob, polna barva s svetlejšo
- * sredino in bele šibrone v smeri hoje na enakih razmikih na zaslonu (preračun ob povečavi).
+ * Pot na karti kot cev: mehka senca na tleh (zamaknjena navzdol), bel rob, temnejši rob, polna
+ * barva in odsev po sredini; bele šibrone v smeri hoje na enakih razmikih na zaslonu.
  */
 export function potNaKarti(
   tocke: LatLng[],
@@ -162,10 +217,11 @@ export function potNaKarti(
       interactive: false,
       ...dodatno,
     }).addTo(g)
-  crta('#06110b', d + 9, 0.22 * a, { className: 'oz-pot-senca' })
-  crta('#ffffff', d + 4, 0.96 * a)
-  crta(o.barva, d, a, { interactive: !!o.interaktivna })
-  crta('#ffffff', Math.max(1.2, d * 0.28), 0.32 * a, { className: 'oz-pot-sij' })
+  crta('#000', d + 5, 0.45 * a, { className: 'oz-pot-senca' })
+  crta('#ffffff', d + 4.5, 0.96 * a)
+  crta(odtenek(o.barva, -0.28), d + 0.6, a)
+  crta(o.barva, Math.max(1.5, d - 0.8), a, { interactive: !!o.interaktivna })
+  crta('#ffffff', Math.max(1.3, d * 0.3), 0.5 * a, { className: 'oz-pot-sij' })
 
   const razmik = o.razmik ?? 72
   if (razmik > 0 && tocke.length > 1) {
@@ -184,7 +240,7 @@ export function potNaKarti(
         razmik,
       ))
         L.marker(m.layerPointToLatLng([t.x, t.y]), {
-          icon: ikonaSibrone(t.kot, Math.round(d * 2.3 + 4)),
+          icon: ikonaSibrone(t.kot, Math.round(d * 1.9 + 3)),
           interactive: false,
           keyboard: false,
         }).addTo(sibrone)
@@ -241,16 +297,16 @@ export function ikonaPolozaja(): L.DivIcon {
   })
 }
 
-/** Napis na sredini območja (npr. »Pogon 1«). */
+/** Napis območja (npr. »Pogon 1«): razprte velike črke z belim robom, nad točko. */
 export function ikonaNapisaObmocja(napis: string, barva: string): L.DivIcon {
   return L.divIcon({
     className: '',
     iconSize: [0, 0],
-    html: `<div class="oz-obmocje" style="--b:${barva}"><i></i>${varno(napis)}</div>`,
+    html: `<span class="oz-obmocje oz-halo" style="color:${odtenek(barva, -0.3)}">${varno(napis)}</span>`,
   })
 }
 
-/** Črta z belim robom (halo) in po želji tokom (premikajoče se pike v smeri hoje). */
+/** Črta z belim robom (halo), mehko senco in po želji tokom (premikajoče se pike v smeri hoje). */
 export function crtaSHalom(
   tocke: LatLng[],
   o: {
@@ -264,21 +320,30 @@ export function crtaSHalom(
   },
 ): L.FeatureGroup {
   const d = o.debelina ?? 4
+  const a = o.prosojnost ?? 1
   // FeatureGroup: oblaček in klik delujeta na celi črti
   const g = L.featureGroup()
   L.polyline(tocke, {
-    color: o.halo ?? '#ffffff',
+    color: '#000',
     weight: d + 4,
-    opacity: 0.9 * (o.prosojnost ?? 1),
+    opacity: 0.35 * a,
     lineCap: 'round',
     lineJoin: 'round',
     interactive: false,
-    className: 'oz-halo',
+    className: 'oz-pot-senca',
+  }).addTo(g)
+  L.polyline(tocke, {
+    color: o.halo ?? '#ffffff',
+    weight: d + 4,
+    opacity: 0.95 * a,
+    lineCap: 'round',
+    lineJoin: 'round',
+    interactive: false,
   }).addTo(g)
   L.polyline(tocke, {
     color: o.barva,
     weight: d,
-    opacity: o.prosojnost ?? 1,
+    opacity: a,
     dashArray: o.crtkano,
     lineCap: 'round',
     lineJoin: 'round',
@@ -287,8 +352,8 @@ export function crtaSHalom(
   if (o.tok)
     L.polyline(tocke, {
       color: '#ffffff',
-      weight: Math.max(2, d - 2),
-      opacity: 0.9,
+      weight: Math.max(2, d - 1.5),
+      opacity: 0.95,
       lineCap: 'round',
       interactive: false,
       className: 'oz-tok',

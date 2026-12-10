@@ -37,8 +37,8 @@ export function SlojStojiscTerena({
     const jaz = stojisca.find((s) => s.razred === 'jaz')
     for (const s of stojisca) {
       if (jaz && (s.razred === 'levo' || s.razred === 'desno')) {
-        const barva = s.razred === 'levo' ? '#1f6fd1' : '#7b3fc4'
-        crtaSHalom([jaz.polozaj, s.polozaj], { barva, debelina: 3, crtkano: '1 8' })
+        // nevtralna pikčasta črta: barve so rezervirane za moje stojišče (rdeča) in mojo pot (modra)
+        crtaSHalom([jaz.polozaj, s.polozaj], { barva: '#1d2320', debelina: 2.2, crtkano: '.1 6' })
           .bindTooltip(oblikujRazdaljo(razdalja(jaz.polozaj, s.polozaj)), {
             permanent: true,
             direction: 'center',

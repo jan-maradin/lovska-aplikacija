@@ -71,7 +71,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: env.IMA_NASTAVITVE == 'true'
         with:
-          node-version: 20
+          # wrangler 4 zahteva Node >= 22.19 (aplikacija se gradi na 20 v poslu »app«)
+          node-version: 22
       - name: Naloži različico z vzdevkom pr-${{ github.event.number }}
         id: nalozi
         if: env.IMA_NASTAVITVE == 'true'
@@ -79,6 +80,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          # pipefail: napaka wranglerja ne sme izginiti v »| tee« (sicer je posel zelen brez predogleda)
+          set -o pipefail
           npx --yes wrangler@4.173.1 versions upload \
             --preview-alias "pr-${{ github.event.number }}" \
             --message "PR #${{ github.event.number }} @ ${GITHUB_SHA::7}" | tee izhod.txt
