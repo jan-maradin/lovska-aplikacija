@@ -3,7 +3,7 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
-## 2026-12-11 · Jan Maradin (izvedel Claude) · Žetonov ni več mogoče brati iz tabel
+## 2026-12-10 · Jan Maradin (izvedel Claude) · Žetonov ni več mogoče brati iz tabel
 
 - **Kaj:** migracija `faza1_08_odvzem_zetonov`: `authenticated` bere `lov` in `udelezba` po stolpcih, brez `zeton_gostje`, `zeton_zbor` in `zeton_prevzema`. `paket_lova` sestavi lov iz izbranih stolpcev (prej `to_jsonb` cele vrstice). Demo skripta in integracijski testi žeton lova dobijo z `zetoni_lova`.
 - **Zakaj:** zaključek revizije december 2026; aplikacija je žetone nehala brati v 07.
