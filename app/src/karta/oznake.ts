@@ -170,6 +170,20 @@ export function ikonaPina(tip: VrstaTocke | 'risba', napis = '', barva?: string)
   })
 }
 
+/**
+ * Skupina bližnjih oznak v oddaljenem pogledu: dvignjen žeton s številom in robom »kupa«
+ * (dva zamaknjena diska zadaj). Večji pri več oznakah; cilj dotika 44 px.
+ */
+export function ikonaSkupine(stevilo: number): L.DivIcon {
+  const velikost = stevilo >= 10 ? ' oz-dvig--skupina-velika' : ''
+  return L.divIcon({
+    className: '',
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+    html: `<div class="oz-dvig oz-dvig--skupina${velikost}"><i class="oz-dvig__senca"></i><i class="oz-dvig__stebel"></i><span class="oz-dvig__disk"><b>${Math.max(0, Math.floor(stevilo))}</b></span></div>`,
+  })
+}
+
 /** Začetek (hoja) ali konec (puščica) poti: dvignjen žeton v barvi poti. */
 export function ikonaKoncaPoti(vrsta: 'zacetek' | 'konec', barva: string): L.DivIcon {
   return dvignjena(

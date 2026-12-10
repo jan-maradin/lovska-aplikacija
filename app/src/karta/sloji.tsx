@@ -3,7 +3,8 @@ import L from 'leaflet'
 import { useEffect, useRef } from 'react'
 import type { Geometrija, LatLng, Tocka } from '@/lib/geo'
 import { useKarta } from './Karta'
-import { ikonaZnacke, razberiRazred } from './oznake'
+import { ikonaSkupine, ikonaZnacke, razberiRazred } from './oznake'
+import { odmakniOdFiksnih, ZOOM_BLIZU, zdruziBliznje } from './zdruzevanje'
 
 const zaLeaflet = (g: Geometrija) => L.geoJSON(g as GeoJSON.GeoJsonObject)
 
@@ -74,17 +75,26 @@ export function ikonaStojisca(
   return ikonaZnacke(besedilo, { stanje, tip, ...dodatno })
 }
 
-/** Točke (stojišča, preže …) kot okrogle značke s številko; klik sproži `ob`. */
+/** Teh stojišč ne združujemo: moje, soseda in izbrano morajo biti vedno vidni posebej. */
+const VEDNO_POSAMEZNO = new Set(['jaz', 'levo', 'desno', 'izbrano'])
+
+/**
+ * Točke (stojišča, preže …) kot okrogle značke s številko; klik sproži `ob`. Pod povečavo
+ * ZOOM_BLIZU se bližnje oznake združijo v skupino s številom; klik nanjo približa njen obseg.
+ */
 export function SlojTock({
   tocke,
   ob,
   vlecljive = false,
   premik,
+  zdruzi = true,
 }: {
   tocke: OznakaTocke[]
   ob?: (id: string) => void
   vlecljive?: boolean
   premik?: (id: string, polozaj: LatLng) => void
+  /** Združevanje bližnjih oznak v oddaljenem pogledu. */
+  zdruzi?: boolean
 }) {
   const map = useKarta()
   const obRef = useRef(ob)
@@ -93,6 +103,9 @@ export function SlojTock({
   premikRef.current = premik
   useEffect(() => {
     const skupina = L.layerGroup().addTo(map)
+    const oznake = new Map<string, L.Marker>()
+    const zdruzljive: OznakaTocke[] = []
+    const fiksne: L.Marker[] = []
     for (const t of tocke) {
       const m = L.marker(t.polozaj, {
         icon: ikonaStojisca(t.besedilo, t.razred, { smer: t.smer, ime: t.ime }),
@@ -106,12 +119,61 @@ export function SlojTock({
         const p = m.getLatLng()
         premikRef.current?.(t.id, [p.lat, p.lng])
       })
-      skupina.addLayer(m)
+      oznake.set(t.id, m)
+      if (zdruzi && !VEDNO_POSAMEZNO.has(razberiRazred(t.razred).stanje)) zdruzljive.push(t)
+      else {
+        fiksne.push(m)
+        skupina.addLayer(m)
+      }
     }
+
+    const zdruzene = L.layerGroup().addTo(skupina)
+    const izrisi = () => {
+      zdruzene.clearLayers()
+      const z = map.getZoom()
+      if (z >= ZOOM_BLIZU) {
+        for (const t of zdruzljive) zdruzene.addLayer(oznake.get(t.id)!)
+        return
+      }
+      const naZaslonu = (m: L.Marker) => map.project(m.getLatLng(), z)
+      const skupine = odmakniOdFiksnih(
+        zdruziBliznje(
+          zdruzljive.map((t) => {
+            const p = naZaslonu(oznake.get(t.id)!)
+            return { id: t.id, x: p.x, y: p.y }
+          }),
+        ),
+        fiksne.map(naZaslonu),
+      )
+      for (const g of skupine) {
+        if (g.ids.length === 1) {
+          zdruzene.addLayer(oznake.get(g.ids[0]!)!)
+          continue
+        }
+        const obseg = L.latLngBounds(g.ids.map((id) => oznake.get(id)!.getLatLng()))
+        const s = L.marker(map.unproject([g.x, g.y], z), {
+          icon: ikonaSkupine(g.ids.length),
+          zIndexOffset: 400,
+          title: `${g.ids.length} oznak, približaj`,
+          keyboard: true,
+        })
+        s.on('click', () => {
+          const cilj = map.getBoundsZoom(obseg, false, L.point(60, 60))
+          // vsaj en korak bliže in največ do posameznih oznak
+          map.flyTo(obseg.getCenter(), Math.min(ZOOM_BLIZU, Math.max(map.getZoom() + 1, cilj)), {
+            duration: 0.4,
+          })
+        })
+        zdruzene.addLayer(s)
+      }
+    }
+    map.on('zoomend', izrisi)
+    izrisi()
     return () => {
+      map.off('zoomend', izrisi)
       skupina.remove()
     }
-  }, [map, tocke, vlecljive])
+  }, [map, tocke, vlecljive, zdruzi])
   return null
 }
 
