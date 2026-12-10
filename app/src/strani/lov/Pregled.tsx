@@ -5,7 +5,15 @@ import { oblikujCas, oblikujUro } from '@/lib/besedila'
 import { povezavaNavigacije } from '@/lib/geo'
 import { sporociloNapake } from '@/lib/napake'
 import { latLngTocke } from '@/karta/sloji'
-import { povezavaZaGoste, prestej, useIzbrisiLov, usePotrdiPravila, useUrediLov } from '@/podatki/lov'
+import {
+  povezavaZaGoste,
+  prestej,
+  useIzbrisiLov,
+  usePotrdiPravila,
+  useUrediLov,
+  useZamenjajZetonGostje,
+  useZetoniLova,
+} from '@/podatki/lov'
 import { DeliPovezavo, QrKoda } from '@/ui/Deli'
 import { Dialog } from '@/ui/Dialog'
 import { Gumb } from '@/ui/Gumb'
@@ -151,17 +159,25 @@ function Pravila() {
 function PovezavaZaGoste() {
   const { lov } = useLovKontekst()
   const [qr, nastaviQr] = useState(false)
-  const povezava = povezavaZaGoste(lov.zeton_gostje)
+  const [zamenjam, nastaviZamenjam] = useState(false)
+  const zetoni = useZetoniLova(lov.id, true)
+  const zamenjaj = useZamenjajZetonGostje(lov.id)
+  const obvestila = useObvestila()
+  if (!zetoni.data) return null
+  const povezava = povezavaZaGoste(zetoni.data.zeton_gostje)
   return (
     <Kartica>
       <KarticaGlava
         naslov="Gostje in gonjači brez računa"
-        opis="Odprejo povezavo ali skenirajo QR in vpišejo ime."
+        opis="Odprejo povezavo ali skenirajo QR in vpišejo ime. Kdor izbere vlogo z orožjem, gre v žreb šele, ko ga potrdiš."
       />
       <div className="space-y-3 p-4 sm:p-5">
         <DeliPovezavo povezava={povezava} naslov={lov.naziv} besedilo={`Pridruži se lovu ${lov.naziv}:`} />
         <Gumb vrsta="duh" polna onClick={() => nastaviQr(true)}>
           Pokaži QR kodo
+        </Gumb>
+        <Gumb vrsta="duh" polna onClick={() => nastaviZamenjam(true)}>
+          Nova povezava
         </Gumb>
       </div>
       <Dialog
@@ -175,6 +191,23 @@ function PovezavaZaGoste() {
           <QrKoda vsebina={povezava} velikost={260} oznaka="QR koda za goste" />
         </div>
       </Dialog>
+      <Potrditev
+        odprt={zamenjam}
+        zapri={() => nastaviZamenjam(false)}
+        naslov="Nova povezava za goste?"
+        opis="Stara povezava in QR koda prenehata delovati. Kdor se je že pridružil, ostane prijavljen."
+        oznakaPotrditve="Ustvari novo"
+        nalaga={zamenjaj.isPending}
+        potrdi={() =>
+          zamenjaj.mutate(undefined, {
+            onSuccess: () => {
+              nastaviZamenjam(false)
+              obvestila.uspeh('Nova povezava je pripravljena.')
+            },
+            onError: (e) => obvestila.napaka(sporociloNapake(e)),
+          })
+        }
+      />
     </Kartica>
   )
 }

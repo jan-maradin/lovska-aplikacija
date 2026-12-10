@@ -13,7 +13,7 @@ import { Gumb } from '@/ui/Gumb'
 import { useObvestila } from '@/ui/Obvestila'
 import { Besedilo, Izbira, Vnos } from '@/ui/Polja'
 import { useJe3D, useKarta } from './Karta'
-import { ikonaPina } from './oznake'
+import { besediloOblacka, ikonaPina, varnaBarva, varno } from './oznake'
 import { Risanje } from './Risanje'
 import { KlikNaKarto } from './sloji'
 
@@ -57,7 +57,7 @@ export function SlojRisb({ risbe, ob }: { risbe: Risba[]; ob?: (r: Risba) => voi
                 icon: L.divIcon({
                   className: '',
                   iconSize: [0, 0],
-                  html: `<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:800 14px system-ui;color:${r.barva};text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff">${(r.ime ?? '').replace(/[<>&"]/g, '')}</span>`,
+                  html: `<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:800 14px system-ui;color:${varnaBarva(r.barva)};text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff">${varno(r.ime ?? '')}</span>`,
                 }),
               })
             : L.marker([lat, lng], { icon: ikonaPina('risba', r.ime ?? '', r.barva) })
@@ -65,7 +65,7 @@ export function SlojRisb({ risbe, ob }: { risbe: Risba[]; ob?: (r: Risba) => voi
         sloj = L.geoJSON(r.geom as GeoJSON.GeoJsonObject, { style: slog })
       }
       if (r.ime && r.tip !== 'besedilo')
-        (sloj as L.Path).bindTooltip(r.ime, { className: 'oznaka', direction: 'top' })
+        (sloj as L.Path).bindTooltip(besediloOblacka(r.ime), { className: 'oznaka', direction: 'top' })
       sloj.on('click', () => obRef.current?.(r))
       skupina.addLayer(sloj)
     }

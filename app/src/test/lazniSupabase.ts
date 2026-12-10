@@ -42,11 +42,16 @@ function graditelj(tabela: string) {
 
 const seja = { access_token: 'x', user: { id: UID, email: 'vodja@lov.test', is_anonymous: false } }
 
+/** Test lahko simulira teren brez signala: seja `null` (žeton potekel), shranjen uporabnik ostane. */
+export const STANJE_SEJE: { seja: typeof seja | null; shranjen: string | null } = { seja, shranjen: UID }
+export const KLJUC_SEJE = 'sb-test-auth-token'
+export const shranjenUporabnik = () => STANJE_SEJE.shranjen
+
 export const supabase = {
   from: (t: string) => graditelj(t),
   rpc: (ime: string) => Promise.resolve({ data: RPC[ime] ?? null, error: null }),
   auth: {
-    getSession: () => Promise.resolve({ data: { session: seja } }),
+    getSession: () => Promise.resolve({ data: { session: STANJE_SEJE.seja } }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
     signOut: () => Promise.resolve({ error: null }),
   },

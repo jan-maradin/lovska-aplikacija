@@ -1,7 +1,7 @@
 // RLS in RPC prek pravega API z dejanskimi prijavami (dopolnjuje supabase/tests/rls.sql).
 // Vsak zagon ustvari svojo LD z naključnim imenom, zato se testi ne motijo med seboj.
 import { beforeAll, describe, expect, it } from 'vitest'
-import { clan, gost, nakljucno, type Odjemalec } from './odjemalci'
+import { clan, gost, nakljucno, vpisiVLd, type Odjemalec } from './odjemalci'
 
 type Udelezenec = { db: Odjemalec; uid: string }
 let skrbnik: Udelezenec,
@@ -28,12 +28,9 @@ beforeAll(async () => {
   const r = await skrbnik.db.rpc('ustvari_ld', { p_ime: `LD Test ${n}` })
   expect(r.error).toBeNull()
   ld = r.data!
-  const vpis = await skrbnik.db.from('clanstvo').insert([
-    { ld_id: ld, profil_id: gospodar.uid, vloge: ['gospodar', 'clan'] },
-    { ld_id: ld, profil_id: vodja.uid, vloge: ['vodja_lova', 'clan'] },
-    { ld_id: ld, profil_id: c.uid, vloge: ['clan'] },
-  ])
-  expect(vpis.error).toBeNull()
+  await vpisiVLd(skrbnik.db, ld, gospodar.db, ['gospodar', 'clan'])
+  await vpisiVLd(skrbnik.db, ld, vodja.db, ['vodja_lova', 'clan'])
+  await vpisiVLd(skrbnik.db, ld, c.db, ['clan'])
 })
 
 describe('LD in člani', () => {
@@ -177,6 +174,40 @@ describe('lov, vabila in gostje', () => {
     expect(r.error).toBeNull()
     expect((await g.db.from('lov').select('id').eq('id', lov)).data).toHaveLength(1)
     expect((await g.db.rpc('ustvari_ld', { p_ime: 'LD gosta' })).error?.code).toBe('42501')
+  })
+})
+
+describe('varnost po reviziji (migracija 07)', () => {
+  it('žetone lova vidi samo vodstvo prek RPC; odjemalec jih ne nastavi', async () => {
+    expect((await c.db.rpc('zetoni_lova', { p_lov: lov })).error?.code).toBe('42501')
+    expect((await g.db.rpc('zetoni_lova', { p_lov: lov })).error?.code).toBe('42501')
+    const z = await vodja.db.rpc('zetoni_lova', { p_lov: lov })
+    expect(z.data?.[0]?.zeton_gostje).toBe(zetonGostje)
+    await vodja.db.from('lov').update({ zeton_gostje: 'slab' }).eq('id', lov)
+    expect((await vodja.db.rpc('zetoni_lova', { p_lov: lov })).data?.[0]?.zeton_gostje).toBe(zetonGostje)
+  })
+  it('gost s povezavo kot strelec čaka potrditev vodje', async () => {
+    const g2 = await gost()
+    const r = await g2.db.rpc('pridruzi_se_lovu', {
+      p_zeton: zetonGostje,
+      p_ime: 'Sam Strelec',
+      p_vloga: 'strelec',
+    })
+    expect(r.error).toBeNull()
+    const u = await vodja.db.from('udelezba').select('vloga_potrjena').eq('id', r.data!).single()
+    expect(u.data?.vloga_potrjena).toBe(false)
+    // do potrditve ga žreb izpusti; vodja ga lahko potrdi
+    const p = await vodja.db.from('udelezba').update({ vloga_potrjena: true }).eq('id', r.data!).select('id')
+    expect(p.data).toHaveLength(1)
+    await vodja.db.from('udelezba').delete().eq('id', r.data!)
+  })
+  it('vodja ne doda ne-člana kot udeleženca; skrbnik ne vpiše člana mimo povabila', async () => {
+    expect((await vodja.db.from('udelezba').insert({ lov_id: lov, profil_id: tujec.uid })).error?.code).toBe(
+      '42501',
+    )
+    expect((await skrbnik.db.from('clanstvo').insert({ ld_id: ld, profil_id: tujec.uid })).error?.code).toBe(
+      '42501',
+    )
   })
 })
 

@@ -4,7 +4,7 @@ import L from 'leaflet'
 import { useEffect } from 'react'
 import { dolzina, minuteHoje, oblikujRazdaljo, vLatLng, type Crta } from '@/lib/geo'
 import { useKarta } from './Karta'
-import { ikonaKoncaPoti, potNaKarti } from './oznake'
+import { besediloOblacka, ikonaKoncaPoti, potNaKarti } from './oznake'
 
 export type PotGonjaca = { id: string; ime: string; pot: Crta; vodnikPsa?: boolean; jaz?: boolean }
 
@@ -34,7 +34,7 @@ export function SlojPotiGonjacev({ poti, ob }: { poti: PotGonjaca[]; ob?: (id: s
         interaktivna: true,
         razmik: poudarjena ? 72 : 120,
       })
-        .bindTooltip(`${p.ime} · ${opisPoti(p.pot)}`, { className: 'oznaka', sticky: true })
+        .bindTooltip(besediloOblacka(`${p.ime} · ${opisPoti(p.pot)}`), { className: 'oznaka', sticky: true })
         .addTo(skupina)
       if (ob) crta.on('click', () => ob(p.id))
       if (poudarjena) {

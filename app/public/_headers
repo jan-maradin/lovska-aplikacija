@@ -5,6 +5,10 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), camera=(), microphone=()
+  # Skripte samo z našega naslova: vstavljen HTML (npr. <img onerror>) ne more izvesti kode.
+  # Leaflet in three.js nastavljata sloge v atributih, zato style-src dovoli 'unsafe-inline'.
+  # Supabase: API, Auth in podpisani URL-ji fotografij. Ob novem projektu Supabase popravi naslov.
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://dvhawcijjarlyrakwpsw.supabase.co; connect-src 'self' https://dvhawcijjarlyrakwpsw.supabase.co wss://dvhawcijjarlyrakwpsw.supabase.co; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 # Vite doda hash v ime, zato se vsebina pod istim imenom nikoli ne spremeni.
 /assets/*
