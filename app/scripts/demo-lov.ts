@@ -296,10 +296,11 @@ async function main() {
         stanje: 'objavljen',
         divji_prasic: true,
       })
-      .select('id, zeton_gostje')
+      .select('id')
       .single(),
     'lov',
   )
+  const zetoni = ok(await vodja.rpc('zetoni_lova', { p_lov: lov.id }), 'žetoni lova')[0]!
   ok(
     await vodja.from('udelezba').insert(
       [
@@ -369,7 +370,7 @@ async function main() {
     const g = await gost()
     ok(
       await g.db.rpc('pridruzi_se_lovu', {
-        p_zeton: lov.zeton_gostje,
+        p_zeton: zetoni.zeton_gostje,
         p_ime: ime,
         p_telefon: tel,
         p_vloga: 'gonjac',

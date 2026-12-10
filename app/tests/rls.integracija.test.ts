@@ -123,11 +123,13 @@ describe('lov, vabila in gostje', () => {
         vodja_id: vodja.uid,
         stanje: 'objavljen',
       })
-      .select('id, zeton_gostje')
+      .select('id')
       .single()
     expect(r.error).toBeNull()
     lov = r.data!.id
-    zetonGostje = r.data!.zeton_gostje
+    const z = await vodja.db.rpc('zetoni_lova', { p_lov: lov })
+    expect(z.error).toBeNull()
+    zetonGostje = z.data![0]!.zeton_gostje
     await vodja.db.from('udelezba').insert([
       { lov_id: lov, profil_id: vodja.uid, odgovor: 'pridem', zelena_vloga: 'strelec' },
       { lov_id: lov, profil_id: c.uid, odgovor: 'vabljen', zelena_vloga: null },
@@ -156,7 +158,7 @@ describe('lov, vabila in gostje', () => {
       .update({ prisoten_ob: new Date().toISOString() })
       .eq('lov_id', lov)
       .eq('profil_id', c.uid)
-      .select()
+      .select('id')
     expect(u.data ?? []).toHaveLength(0)
   })
   it('član odgovori prek RPC', async () => {
@@ -185,6 +187,14 @@ describe('varnost po reviziji (migracija 07)', () => {
     expect(z.data?.[0]?.zeton_gostje).toBe(zetonGostje)
     await vodja.db.from('lov').update({ zeton_gostje: 'slab' }).eq('id', lov)
     expect((await vodja.db.rpc('zetoni_lova', { p_lov: lov })).data?.[0]?.zeton_gostje).toBe(zetonGostje)
+  })
+  it('žetonov ni mogoče prebrati iz tabel, niti vodji', async () => {
+    expect((await vodja.db.from('lov').select('zeton_gostje').eq('id', lov)).error?.code).toBe('42501')
+    expect((await vodja.db.from('lov').select('*').eq('id', lov)).error?.code).toBe('42501')
+    expect((await vodja.db.from('udelezba').select('zeton_prevzema').eq('lov_id', lov)).error?.code).toBe(
+      '42501',
+    )
+    expect((await vodja.db.from('lov').select('id, naziv').eq('id', lov)).data).toHaveLength(1)
   })
   it('gost s povezavo kot strelec čaka potrditev vodje', async () => {
     const g2 = await gost()

@@ -198,7 +198,8 @@ begin
   end;
   insert into public.lov (ld_id, lovisce_id, naziv, datum, vodja_id, pravila)
     values (v_ld, v_lovisce, 'Skupni lov', current_date, u_vodja, 'Streljamo samo divjega prašiča.')
-    returning id, zeton_gostje into v_lov, v_zeton;
+    returning id into v_lov;
+  select zeton_gostje into v_zeton from public.zetoni_lova(v_lov);
   if v_lov is not null then v_ok := v_ok + 1; else v_napake := v_napake || text '5: vodja ne more ustvariti lova'; end if;
 
   -- vabilo članu, pogon, stojišča
@@ -549,6 +550,30 @@ begin
   update public.porocilo set potrjeno_ob = now() where lov_id = v_lov5;
   select count(*) into n from public.porocilo where lov_id = v_lov5 and potrjeno_ob is null;
   if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || text '20: poročilo potrjeno z urejanjem'; end if;
+  reset role;
+
+  -- ---------------------------------------------------------------------------
+  -- 22. Žetonov ni mogoče prebrati iz tabel (migracija 08), ostale stolpce da
+  -- ---------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', u_vodja, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  begin
+    select zeton_gostje into v_t from public.lov where id = v_lov;
+    v_napake := v_napake || text '22: vodja bere lov.zeton_gostje';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  begin
+    perform 1 from (select * from public.lov where id = v_lov) x;
+    v_napake := v_napake || text '22: select * na lov uspe';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  begin
+    perform 1 from public.udelezba where lov_id = v_lov and zeton_prevzema is not null;
+    v_napake := v_napake || text '22: vodja bere udelezba.zeton_prevzema';
+  exception when insufficient_privilege then v_ok := v_ok + 1;
+  end;
+  select count(*) into n from public.lov where id = v_lov and naziv is not null;
+  if n = 1 then v_ok := v_ok + 1; else v_napake := v_napake || text '22: vodja ne bere drugih stolpcev lova'; end if;
   reset role;
 
   -- ---------------------------------------------------------------------------

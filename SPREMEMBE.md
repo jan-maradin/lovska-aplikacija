@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-10 · Jan Maradin (izvedel Claude) · Žetonov ni več mogoče brati iz tabel
+
+- **Kaj:** migracija `faza1_08_odvzem_zetonov`: `authenticated` bere `lov` in `udelezba` po stolpcih, brez `zeton_gostje`, `zeton_zbor` in `zeton_prevzema`. `paket_lova` sestavi lov iz izbranih stolpcev (prej `to_jsonb` cele vrstice). Demo skripta in integracijski testi žeton lova dobijo z `zetoni_lova`.
+- **Zakaj:** zaključek revizije december 2026; aplikacija je žetone nehala brati v 07.
+- **Baza:** odvzem pravic (ni aditivno). **Nov stolpec v `lov` ali `udelezba` potrebuje `grant select (<stolpec>) … to authenticated`**, sicer ga aplikacija ne vidi. Stari odjemalci s `select('*')` na teh tabelah dobijo 42501 (trenutni `main` jih nima).
+- **Kako povrniti:** `grant select on public.lov, public.udelezba to authenticated;` (paket_lova lahko ostane).
+
 ## 2026-12-10 · Jan Maradin (izvedel Claude) · Varnost baze po reviziji arhitekture
 
 - **Kaj:** migracija `faza1_07_varnost`:
