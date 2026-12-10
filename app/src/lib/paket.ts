@@ -1,5 +1,5 @@
 // Paket lova za delo brez signala: podatki v IndexedDB, ploščice karte v Cache Storage.
-import { del, get, set } from 'idb-keyval'
+import { del, delMany, entries, get, set } from 'idb-keyval'
 import {
   IME_PREDPOMNILNIKA_KARTE,
   PREDPONA_PREDPOMNILNIKA_KARTE,
@@ -105,11 +105,36 @@ export async function izbrisiPaket(lov: string): Promise<void> {
   await del(kljuc(lov))
 }
 
+/** Koliko dni po dnevu lova paket še ostane v napravi (v njem so imena in telefoni udeležencev). */
+export const HRAMBA_PAKETA_DNI = 2
+
+/** Zbriše vse pakete lovov (ob odjavi: v napravi ne sme ostati seznam ljudi in telefonov). */
+export async function izbrisiVsePakete(): Promise<void> {
+  const kljuci = (await entries()).map(([k]) => k).filter((k) => String(k).startsWith('paket:'))
+  if (kljuci.length) await delMany(kljuci)
+}
+
+/** Zbriše pakete lovov, ki so minili pred več kot HRAMBA_PAKETA_DNI dnevi (ob zagonu aplikacije). */
+export async function pocistiStarePakete(danes = new Date()): Promise<number> {
+  const meja = new Date(danes)
+  meja.setDate(meja.getDate() - HRAMBA_PAKETA_DNI)
+  const mejaIso = meja.toISOString().slice(0, 10)
+  const stari = (await entries())
+    .filter(([k, v]) => String(k).startsWith('paket:') && ((v as ShranjenPaket)?.paket?.lov?.datum ?? '') < mejaIso)
+    .map(([k]) => k)
+  if (stari.length) await delMany(stari)
+  return stari.length
+}
+
 /** Prenese podatke lova (s strežnika, prek RLS) in jih shrani v IndexedDB. */
 export async function prenesiPodatke(lov: string, ploscic = 0): Promise<ShranjenPaket> {
   const { data, error } = await supabase.rpc('paket_lova', { p_lov: lov })
   if (error) throw error
-  if (!data) throw new Error('Lova ni mogoče prenesti.')
+  if (!data) {
+    // lov ni (več) viden: gostu je dostop potekel ali je bil odstranjen; podatkov ne hranimo
+    await izbrisiPaket(lov)
+    throw new Error('Lova ni mogoče prenesti.')
+  }
   const shranjen: ShranjenPaket = {
     paket: data as unknown as PaketLova,
     preneseno: new Date().toISOString(),

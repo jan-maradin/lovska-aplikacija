@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './index.css'
-import { pocistiStareKarte } from './lib/paket'
+import { pocistiStareKarte, pocistiStarePakete } from './lib/paket'
 
 const odjemalec = new QueryClient({
   defaultOptions: {
@@ -21,6 +21,8 @@ const odjemalec = new QueryClient({
 
 // karte prejšnjih različic zasedajo prostor na telefonu
 void pocistiStareKarte().catch(() => undefined)
+// paketi minulih lovov vsebujejo imena in telefone udeležencev: v napravi ostanejo le kratek čas
+void pocistiStarePakete().catch(() => undefined)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

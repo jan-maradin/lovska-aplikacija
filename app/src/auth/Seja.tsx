@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Tables } from '@/lib/database.types'
 import { obvezno } from '@/lib/napake'
+import { izbrisiVsePakete } from '@/lib/paket'
 import { supabase } from '@/lib/supabase'
 
 type Seja = {
@@ -30,7 +31,11 @@ export function SejaPonudnik({ children }: { children: ReactNode }) {
     })
     const { data } = supabase.auth.onAuthStateChange((dogodek, nova) => {
       nastaviSejo(nova)
-      if (dogodek === 'SIGNED_OUT') odjemalec.clear()
+      if (dogodek === 'SIGNED_OUT') {
+        odjemalec.clear()
+        // paketi lovov (imena, telefoni) ne smejo ostati v napravi po odjavi
+        void izbrisiVsePakete().catch(() => undefined)
+      }
     })
     return () => {
       ziv = false

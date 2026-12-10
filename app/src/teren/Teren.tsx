@@ -22,6 +22,7 @@ import {
   type LatLng,
 } from '@/lib/geo'
 import { sporociloNapake } from '@/lib/napake'
+import { shranjenUporabnik } from '@/lib/supabase'
 import { Gumb } from '@/ui/Gumb'
 import { Opozorilo } from '@/ui/Kartica'
 import { NalaganjeStrani } from '@/ui/Vrtavka'
@@ -61,7 +62,9 @@ export default function Teren() {
   })
 
   const paket = shranjen?.paket
-  const jaz = paket?.udelezenci.find((u) => u.profil_id === uporabnik?.id) ?? null
+  // brez signala in s poteklim žetonom seje ni, shranjen uporabnik pa je (glej shranjenUporabnik)
+  const mojId = uporabnik?.id ?? shranjenUporabnik()
+  const jaz = paket?.udelezenci.find((u) => u.profil_id === mojId) ?? null
   const pogon =
     paket?.pogoni.find((p) => p.id === izbranPogon) ??
     paket?.pogoni.find((p) => p.razporeditev_objavljena) ??
