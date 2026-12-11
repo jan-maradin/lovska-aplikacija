@@ -3,6 +3,13 @@
 Dnevnik večjih sprememb (baza, arhitektura, odločitve). Najnovejše na vrhu.
 Oblika: datum · kdo · kaj · kako povrniti.
 
+## 2026-12-11 · Jan Maradin (izvedel Claude) · Navodila za Claude Code in varovala
+
+- **Kaj:** `CLAUDE.md` (pasti, ukazi, preverjanje), pravila za bazo v `.claude/rules/baza.md` (naložijo se le pri delu v `supabase/` in testih), `.claude/settings.json` zavrne branje `app/.env*`, hook `.githooks/pre-commit` zavrne `zasebno/` in `.env*`, zaščita `main` na GitHubu (obvezen PR in zelen CI, tudi za skrbnika). Izmišljeni telefoni v `demo-lov.ts` (`040 000 0xx`).
+- **Zakaj:** pregled repo-doctor; repozitorij je javen, pravila »nikoli v main« in »zasebno ne v git« so bila le zapisana.
+- **Baza:** brez sprememb.
+- **Kako povrniti:** zaščito izklopi v GitHub → Settings → Branches (ali `gh api -X DELETE repos/jan-maradin/lovska-aplikacija/branches/main/protection`); hook izklopi z `git config --unset core.hooksPath`; datoteke povrne revert PR-ja.
+
 ## 2026-12-10 · Jan Maradin (izvedel Claude) · Žetonov ni več mogoče brati iz tabel
 
 - **Kaj:** migracija `faza1_08_odvzem_zetonov`: `authenticated` bere `lov` in `udelezba` po stolpcih, brez `zeton_gostje`, `zeton_zbor` in `zeton_prevzema`. `paket_lova` sestavi lov iz izbranih stolpcev (prej `to_jsonb` cele vrstice). Demo skripta in integracijski testi žeton lova dobijo z `zetoni_lova`.

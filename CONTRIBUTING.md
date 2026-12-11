@@ -2,7 +2,7 @@
 
 ## Veje in PR-ji
 
-- `main` je vedno zelen in objavljen (Cloudflare Workers). Neposrednih pushov ni; vse gre prek PR-ja z zelenim CI. (GitHub zaščite vej za zasebni repozitorij brez plačljivega paketa ne ponuja, zato je to dogovor, ne tehnična omejitev.)
+- `main` je vedno zelen in objavljen (Cloudflare Workers). Neposrednih pushov ni; vse gre prek PR-ja z zelenim CI. To izvaja zaščita veje na GitHubu (obvezen PR in posel *Aplikacija (tipi, lint, testi, gradnja)*, velja tudi za skrbnika).
 - Veja na spremembo: `vrsta/kratek-opis`, npr. `funkcija/sos-gumb`, `popravek/razdalja-sosedov`.
 
   | Vrsta | Za |
@@ -41,7 +41,7 @@ Področja: `app`, `karta`, `teren`, `lov`, `auth`, `baza`, `rls`, `ci`, `docs`, 
 - TypeScript strogo, ESLint brez opozoril, Prettier.
 - Čista logika (geometrija, razporeditev, uvoz, izvoz) ima enotske teste ob datoteki (`*.test.ts`).
 - Besedila v slovenščini, cilji dotika ≥ 44 px, deluje na telefonu.
-- Skrivnosti (`.env.local`, gesla, ključi service role) nikoli v repozitorij. Publishable ključ Supabase je javen, a gre prek spremenljivk okolja.
+- Skrivnosti (`.env.local`, gesla, ključi service role) nikoli v repozitorij. Publishable ključ Supabase je javen, a gre prek spremenljivk okolja. Hook `.githooks/pre-commit` zavrne commit z `.env*` (razen `.env.example`) ali mapo `zasebno/`; vklop enkrat na klon: `git config core.hooksPath .githooks`.
 
 ## Oznake
 

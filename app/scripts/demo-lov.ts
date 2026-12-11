@@ -126,13 +126,13 @@ const LJUDJE: Record<string, Clovek> = {
   miha: { email: 'miha@lov.test', ime: 'Miha', priimek: 'Krajnc', tel: '040 000 005' },
   peter: { email: 'peter@lov.test', ime: 'Peter', priimek: 'Novak', tel: '040 000 006' },
   luka: { email: 'luka@lov.test', ime: 'Luka', priimek: 'Potočnik', tel: '040 000 007' },
-  franc: { email: 'franc@lov.test', ime: 'Franc', priimek: 'Kralj', tel: '041 210 118' },
-  gregor: { email: 'gregor@lov.test', ime: 'Gregor', priimek: 'Bizjak', tel: '031 554 902' },
-  jure: { email: 'jure@lov.test', ime: 'Jure', priimek: 'Kos', tel: '040 778 315' },
-  matej: { email: 'matej@lov.test', ime: 'Matej', priimek: 'Zorman', tel: '051 332 047' },
-  bostjan: { email: 'bostjan@lov.test', ime: 'Boštjan', priimek: 'Rozman', tel: '041 908 663' },
-  nina: { email: 'nina@lov.test', ime: 'Nina', priimek: 'Turk', tel: '040 615 220' },
-  rok: { email: 'rok@lov.test', ime: 'Rok', priimek: 'Hribar', tel: '031 117 584', vloge: ['pripravnik'] },
+  franc: { email: 'franc@lov.test', ime: 'Franc', priimek: 'Kralj', tel: '040 000 008' },
+  gregor: { email: 'gregor@lov.test', ime: 'Gregor', priimek: 'Bizjak', tel: '040 000 009' },
+  jure: { email: 'jure@lov.test', ime: 'Jure', priimek: 'Kos', tel: '040 000 010' },
+  matej: { email: 'matej@lov.test', ime: 'Matej', priimek: 'Zorman', tel: '040 000 011' },
+  bostjan: { email: 'bostjan@lov.test', ime: 'Boštjan', priimek: 'Rozman', tel: '040 000 012' },
+  nina: { email: 'nina@lov.test', ime: 'Nina', priimek: 'Turk', tel: '040 000 013' },
+  rok: { email: 'rok@lov.test', ime: 'Rok', priimek: 'Hribar', tel: '040 000 014', vloge: ['pripravnik'] },
 }
 type Ime = keyof typeof LJUDJE
 

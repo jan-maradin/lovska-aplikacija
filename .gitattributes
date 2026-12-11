@@ -1,0 +1,2 @@
+# Git hooki tečejo v sh; z CRLF se ne zaženejo.
+.githooks/* text eol=lf
