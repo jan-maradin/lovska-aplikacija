@@ -22,6 +22,7 @@ export function SlojStojiscTerena({
   izberi,
   kljucPogleda,
   dodatno = [],
+  odmikSpodaj = 160,
 }: {
   stojisca: StojisceTerena[]
   izberi: (id: string) => void
@@ -29,6 +30,8 @@ export function SlojStojiscTerena({
   kljucPogleda: string
   /** Dodatne točke, ki morajo biti v pogledu (npr. moja pot gonjača). */
   dodatno?: readonly LatLng[]
+  /** Višina spodnje plošče v px, da stojišča v začetnem pogledu niso pod njo. */
+  odmikSpodaj?: number
 }) {
   const map = useKarta()
   const zadnjiKljuc = useRef<string | null>(null)
@@ -62,12 +65,15 @@ export function SlojStojiscTerena({
         ...(jaz ? stojisca.filter((s) => s.razred).map((s) => s.polozaj) : stojisca.map((s) => s.polozaj)),
         ...dodatno,
       ])
-      map.fitBounds(okvir.pad(dodatno.length ? 0.15 : 0.6), { maxZoom: 18, paddingBottomRight: [0, 160] })
+      map.fitBounds(okvir.pad(dodatno.length ? 0.15 : 0.6), {
+        maxZoom: 18,
+        paddingBottomRight: [0, odmikSpodaj],
+      })
     }
     return () => {
       skupina.remove()
     }
-  }, [map, stojisca, izberi, kljucPogleda, dodatno])
+  }, [map, stojisca, izberi, kljucPogleda, dodatno, odmikSpodaj])
   return null
 }
 
