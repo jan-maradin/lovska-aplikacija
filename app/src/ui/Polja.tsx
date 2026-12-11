@@ -1,7 +1,9 @@
 import { clsx } from 'clsx'
+import { Eye, EyeOff } from 'lucide-react'
 import {
   forwardRef,
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -86,6 +88,51 @@ export const Vnos = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputEl
     </Polje>
   )
 })
+
+/** Polje za geslo z gumbom »Pokaži geslo«; `type` klicatelja se zavrže. */
+export const VnosGesla = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & Okvir>(
+  function VnosGesla({ oznaka, namig, napaka, obvezno, className, dodatek, type: _type, ...ostalo }, ref) {
+    const [vidno, nastaviVidno] = useState(false)
+    return (
+      <Polje
+        oznaka={oznaka}
+        namig={namig}
+        napaka={napaka}
+        obvezno={obvezno}
+        className={className}
+        dodatek={dodatek}
+      >
+        {(id, opis) => (
+          <div className="relative">
+            <input
+              ref={ref}
+              id={id}
+              aria-describedby={opis}
+              aria-invalid={napaka ? true : undefined}
+              required={obvezno}
+              className={clsx(OSNOVA, 'h-11 pr-12', napaka ? 'border-jaz' : 'border-rob')}
+              {...ostalo}
+              type={vidno ? 'text' : 'password'}
+            />
+            <button
+              type="button"
+              aria-label={vidno ? 'Skrij geslo' : 'Pokaži geslo'}
+              aria-pressed={vidno}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => nastaviVidno((v) => !v)}
+              className={clsx(
+                'absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-sivo',
+                'hover:text-besedilo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gozd-500',
+              )}
+            >
+              {vidno ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+            </button>
+          </div>
+        )}
+      </Polje>
+    )
+  },
+)
 
 export const Izbira = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & Okvir>(
   function Izbira({ oznaka, namig, napaka, obvezno, className, children, ...ostalo }, ref) {
