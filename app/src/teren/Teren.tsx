@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { ArrowLeft, ArrowUp, CloudOff, Download, Navigation, TriangleAlert, Wifi } from 'lucide-react'
+import { ArrowLeft, CloudOff, Download, TriangleAlert, Wifi } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSeja } from '@/auth/Seja'
@@ -11,13 +11,11 @@ import { SlojObmocja } from '@/karta/sloji'
 import { oblikujCas } from '@/lib/besedila'
 import {
   azimut,
-  minuteHoje,
   oblikujRazdaljo,
   razdalja,
   razdaljaDoCrte,
   smerProtiPogonu,
   sosedje,
-  stranNeba,
   vLatLng,
   type LatLng,
 } from '@/lib/geo'
@@ -26,6 +24,7 @@ import { shranjenUporabnik } from '@/lib/supabase'
 import { Gumb } from '@/ui/Gumb'
 import { Opozorilo } from '@/ui/Kartica'
 import { NalaganjeStrani } from '@/ui/Vrtavka'
+import { PloscaTerena, type VsebinaPlosce } from './PloscaTerena'
 import { SlojPolozaja, SlojStojiscTerena, SlojZbora, type StojisceTerena } from './SlojiTerena'
 import { odmikOdStojisca, useGps, type StanjeOdmika } from './useGps'
 import { usePaket } from './usePaket'
@@ -222,6 +221,13 @@ export default function Teren() {
     [mojeId],
   )
 
+  // karta se umika le strnjeni plošči; drobne spremembe višine ne premikajo kamere
+  const [odmikPlosce, nastaviOdmikPlosce] = useState(170)
+  const nastaviVisinoPlosce = useCallback(
+    (px: number) => nastaviOdmikPlosce((prej) => (Math.abs(prej - px) >= 8 ? px : prej)),
+    [],
+  )
+
   if (shranjen === undefined) return <NalaganjeStrani besedilo="Odpiram lov …" />
 
   if (!paket)
@@ -258,12 +264,44 @@ export default function Teren() {
 
   const zbor = paket.lov.zbor_kraj ? vLatLng(paket.lov.zbor_kraj.coordinates) : null
   const mojeOznaka = linija.find((s) => s.id === fokus)?.oznaka
+  const nastavljacId =
+    mojeId && naStojiscu.get(mojeId)
+      ? pogon?.razporeditev.find((r) => r.stojisce_pogona_id === mojeId)?.nastavljac_id
+      : null
+  const vsebinaPlosce: VsebinaPlosce =
+    fokus && mojeOznaka
+      ? {
+          vrsta: 'stojisce',
+          oznaka: mojeOznaka,
+          predogled: !mojeId,
+          nastavljac: nastavljacId ? (imena.get(nastavljacId) ?? null) : null,
+          levo,
+          desno,
+          imeNa: (sid) => imena.get(naStojiscu.get(sid) ?? ''),
+          cilj: {
+            razdalja: doCilja,
+            smer: gps.polozaj && ciljTocka ? azimut(gps.polozaj.tocka, ciljTocka) : null,
+          },
+        }
+      : drugaVloga
+        ? {
+            vrsta: 'gonja',
+            vodnikPsa: drugaVloga.vloga === 'vodnik_psa',
+            opisPoti: mojaPot ? opisPoti(mojaPot) : null,
+            naPoti: odmikPoti.naStojiscu && gps.polozaj !== null,
+            odPoti,
+            cilj: {
+              razdalja: doZacetka,
+              smer: gps.polozaj && zacetekPoti ? azimut(gps.polozaj.tocka, zacetekPoti) : null,
+            },
+          }
+        : { vrsta: 'nerazporejen', objavljena: !!pogon?.razporeditev_objavljena, linija, izberi }
 
   return (
     <div className="fixed inset-0 bg-[#2b2f2c]">
       <Karta
         className="h-full w-full"
-        odmikSpodaj={230}
+        odmikSpodaj={odmikPlosce}
         sloji3d={sloji3d}
         ob3d={(id) => id !== 'zbor' && izberi(id)}
       >
@@ -283,6 +321,7 @@ export default function Teren() {
           izberi={izberi}
           kljucPogleda={`${pogon?.id}:${fokus}:${mojaPotLL.length}`}
           dodatno={mojaPotLL}
+          odmikSpodaj={odmikPlosce}
         />
         <SlojPolozaja
           polozaj={gps.polozaj}
@@ -328,7 +367,7 @@ export default function Teren() {
                 nastaviPredogled(null)
               }}
               className={clsx(
-                'h-8 min-w-[36px] rounded-lg px-2 text-[13px] font-bold',
+                'h-11 min-w-[44px] rounded-lg px-2 text-[13px] font-bold',
                 p.id === pogon?.id ? 'bg-besedilo text-white' : 'text-sivo',
               )}
             >
@@ -361,158 +400,7 @@ export default function Teren() {
         </div>
       )}
 
-      {/* spodnja plošča (slog iz dema) */}
-      <div className="absolute inset-x-0 bottom-0 z-[1000] mx-auto max-w-[520px] rounded-t-[18px] bg-white px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-plosca">
-        {fokus && mojeOznaka ? (
-          <>
-            <p className="mb-2 font-semibold">
-              {mojeId ? `Tvoje stojišče ${mojeOznaka}` : `Stojišče ${mojeOznaka} (predogled)`}
-              {mojeId &&
-                pogon &&
-                naStojiscu.get(mojeId) &&
-                pogon.razporeditev.find((r) => r.stojisce_pogona_id === mojeId)?.nastavljac_id && (
-                  <span className="font-normal text-sivo">
-                    {' '}
-                    · nastavljač{' '}
-                    {imena.get(
-                      pogon.razporeditev.find((r) => r.stojisce_pogona_id === mojeId)!.nastavljac_id!,
-                    )}
-                  </span>
-                )}
-            </p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  ['Levo', levo, '#1f6fd1'],
-                  ['Desno', desno, '#7b3fc4'],
-                ] as const
-              ).map(([naziv, s, barva]) => (
-                <div key={naziv} className="flex items-center gap-2 rounded-xl bg-ozadje px-2 py-1.5">
-                  <span
-                    className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full text-[13px] font-extrabold text-white"
-                    style={{ background: s ? barva : '#b8b2a5' }}
-                  >
-                    {s?.stojisce.oznaka ?? '–'}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-extrabold">
-                      {s ? `${naziv} ${oblikujRazdaljo(s.razdalja)}` : `${naziv}: nihče`}
-                    </div>
-                    <div className="truncate text-[11px] text-sivo">
-                      {s
-                        ? `${imena.get(naStojiscu.get(s.stojisce.id) ?? '') ?? 'prosto'} · ${stranNeba(s.azimut)} ${Math.round(s.azimut)}°`
-                        : 'konec linije'}
-                    </div>
-                  </div>
-                  {s && (
-                    <ArrowUp size={19} style={{ transform: `rotate(${s.azimut}deg)` }} aria-hidden="true" />
-                  )}
-                </div>
-              ))}
-              <div className="col-span-2 flex items-center gap-2 rounded-xl bg-ozadje px-2 py-1.5">
-                <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-pot text-white">
-                  <Navigation size={14} />
-                </span>
-                {gps.polozaj && doCilja !== null && ciljTocka ? (
-                  doCilja <= 20 ? (
-                    <div className="text-[15px] font-extrabold text-gozd-700">Si na stojišču</div>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[15px] font-extrabold">
-                          Do stojišča {oblikujRazdaljo(doCilja)}
-                        </div>
-                        <div className="text-[11px] text-sivo">
-                          smer {stranNeba(azimut(gps.polozaj.tocka, ciljTocka))} · ~{minuteHoje(doCilja)} min
-                          hoje · GPS ±{Math.round(gps.polozaj.natancnost)} m
-                        </div>
-                      </div>
-                      <ArrowUp
-                        size={19}
-                        style={{ transform: `rotate(${azimut(gps.polozaj.tocka, ciljTocka)}deg)` }}
-                        aria-hidden="true"
-                      />
-                    </>
-                  )
-                ) : (
-                  <div className="text-[13px] text-sivo">
-                    {gps.napaka ?? (gps.podprto ? 'Čakam na GPS …' : 'GPS ni na voljo.')}
-                  </div>
-                )}
-              </div>
-            </div>
-          </>
-        ) : drugaVloga ? (
-          <>
-            <p className="mb-2 font-semibold">
-              V tem pogonu si {drugaVloga.vloga === 'vodnik_psa' ? 'vodnik psa' : 'gonjač'}
-              {mojaPot && <span className="font-normal text-sivo"> · tvoja pot {opisPoti(mojaPot)}</span>}
-            </p>
-            {mojaPot ? (
-              <div className="flex items-center gap-2 rounded-xl bg-ozadje px-2 py-1.5">
-                <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-gonjaci text-white">
-                  <Navigation size={14} />
-                </span>
-                {gps.polozaj && doZacetka !== null && odPoti !== null && zacetekPoti ? (
-                  odmikPoti.naStojiscu ? (
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-extrabold text-gozd-700">Na svoji poti</div>
-                      <div className="text-[11px] text-sivo">
-                        odmik {oblikujRazdaljo(odPoti)} · Z je začetek, K konec poti
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[15px] font-extrabold">
-                          Do začetka poti {oblikujRazdaljo(doZacetka)}
-                        </div>
-                        <div className="text-[11px] text-sivo">
-                          smer {stranNeba(azimut(gps.polozaj.tocka, zacetekPoti))} · ~{minuteHoje(doZacetka)}{' '}
-                          min hoje
-                        </div>
-                      </div>
-                      <ArrowUp
-                        size={19}
-                        style={{ transform: `rotate(${azimut(gps.polozaj.tocka, zacetekPoti)}deg)` }}
-                        aria-hidden="true"
-                      />
-                    </>
-                  )
-                ) : (
-                  <div className="text-[13px] text-sivo">
-                    {gps.napaka ?? (gps.podprto ? 'Čakam na GPS …' : 'GPS ni na voljo.')}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="text-[13px] text-sivo">
-                Vodja ti še ni vrisal poti. Hodi po navodilih vodje gonje.
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="mb-2 text-[13px] text-sivo">
-              {pogon?.razporeditev_objavljena
-                ? 'Nisi razporejen na stojišče. Tapni stojišče za predogled sosedov.'
-                : 'Razporeditev še ni objavljena. Tapni stojišče za predogled.'}
-            </p>
-            <div className="grid grid-cols-6 gap-1.5">
-              {linija.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => izberi(s.id)}
-                  className="h-10 rounded-[10px] border-2 border-rob bg-white text-[17px] font-extrabold"
-                >
-                  {s.oznaka}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+      <PloscaTerena vsebina={vsebinaPlosce} gps={gps} obVisini={nastaviVisinoPlosce} />
     </div>
   )
 }

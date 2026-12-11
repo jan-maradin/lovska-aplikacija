@@ -216,7 +216,7 @@ function PregledLovisca({
               {steviloStojisc} {dvojina(steviloStojisc, 'stojišče', 'stojišči', 'stojišča', 'stojišč')}
             </p>
             {lahkoUreja && nacin === 'pregled' && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 [&>*]:shrink-0">
                 <Gumb velikost="sm" ikona={<Plus size={16} />} onClick={() => nastaviNacin('nova-tocka')}>
                   Točka
                 </Gumb>
