@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { usePotegRocaja } from './poteg'
 
-/** Višina spodnje plošče na telefonu: samo povzetek, pol zaslona ali skoraj cel zaslon. */
+/** Višina spodnje plošče na telefonu: samo ročaj (cela karta), pol zaslona ali skoraj cel zaslon. */
 export type VisinaPlosce = 'skrito' | 'pol' | 'polno'
 const VISJE: Record<VisinaPlosce, VisinaPlosce> = { skrito: 'pol', pol: 'polno', polno: 'polno' }
 const NIZJE: Record<VisinaPlosce, VisinaPlosce> = { skrito: 'skrito', pol: 'skrito', polno: 'pol' }
@@ -11,19 +11,16 @@ const NIZJE: Record<VisinaPlosce, VisinaPlosce> = { skrito: 'skrito', pol: 'skri
 /**
  * Stran s karto čez cel zaslon in ploščo z vsebino:
  * na računalniku plošča levo ob karti, na telefonu spodnja plošča s ročajem
- * (tap ali poteg: skrita → pol → polna), da karta ni prekrita, ko je ne rabiš.
+ * (tap ali poteg: skrita → pol → polna). Skrita pusti le ročaj, da vidiš celo karto.
  */
 export function StranSKarto({
   karta,
   plosca,
   glava,
-  povzetek,
 }: {
   karta: ReactNode
   plosca: ReactNode
   glava?: ReactNode
-  /** Kratek naslov, ki ostane viden, ko je plošča na telefonu skrita. */
-  povzetek?: ReactNode
 }) {
   const [visina, nastaviVisino] = useState<VisinaPlosce>('pol')
   const rocaj = usePotegRocaja(
@@ -39,7 +36,7 @@ export function StranSKarto({
         <aside
           className={clsx(
             'absolute inset-x-0 bottom-0 z-[1100] flex flex-col rounded-t-[22px] bg-white shadow-plosca transition-[max-height] duration-300',
-            visina === 'polno' ? 'max-h-[85%]' : visina === 'pol' ? 'max-h-[55%]' : 'max-h-[30%]',
+            visina === 'polno' ? 'max-h-[85%]' : visina === 'pol' ? 'max-h-[55%]' : '',
             'lg:inset-y-0 lg:left-0 lg:right-auto lg:max-h-none lg:w-[380px] lg:rounded-none lg:border-r lg:border-rob/70 lg:shadow-none',
           )}
         >
@@ -57,12 +54,11 @@ export function StranSKarto({
               <ChevronDown size={18} className="mt-0.5 text-pesek-400" aria-hidden="true" />
             )}
           </button>
-          {skrito && povzetek ? <div className="shrink-0 px-4 pb-3 lg:hidden">{povzetek}</div> : null}
           {glava && (
             <div
               className={clsx(
                 'shrink-0 border-b border-rob/60 px-4 pb-3 lg:block lg:px-5 lg:pt-6',
-                skrito && povzetek && 'hidden',
+                skrito && 'hidden',
               )}
             >
               {glava}

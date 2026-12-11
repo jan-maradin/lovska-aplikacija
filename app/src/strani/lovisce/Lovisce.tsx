@@ -208,14 +208,6 @@ function PregledLovisca({
   return (
     <>
       <StranSKarto
-        povzetek={
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="truncate text-base font-extrabold">{lovisce.ime}</span>
-            <span className="shrink-0 text-sm text-sivo">
-              {steviloStojisc} {dvojina(steviloStojisc, 'stojišče', 'stojišči', 'stojišča', 'stojišč')}
-            </span>
-          </div>
-        }
         glava={
           <div>
             <h1 className="text-xl font-extrabold tracking-tight lg:text-2xl">{lovisce.ime}</h1>

@@ -15,27 +15,18 @@ beforeAll(() => {
 afterEach(cleanup)
 
 function izrisi() {
-  render(
-    <StranSKarto
-      karta={<div>karta</div>}
-      povzetek={<span>Povzetek</span>}
-      glava={<span>Glava</span>}
-      plosca={<span>Seznam</span>}
-    />,
-  )
+  render(<StranSKarto karta={<div>karta</div>} glava={<span>Glava</span>} plosca={<span>Seznam</span>} />)
   return screen.getByRole('button', { name: /ploščo/ })
 }
 
 const vidno = (besedilo: string) => !screen.getByText(besedilo).parentElement!.className.includes('hidden')
 
 describe('plošča ob karti', () => {
-  it('tap skrije ploščo do povzetka in jo znova pokaže', () => {
+  it('tap skrije ploščo do ročaja in jo znova pokaže', () => {
     const rocaj = izrisi()
     expect(rocaj).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.queryByText('Povzetek')).not.toBeInTheDocument()
     fireEvent.click(rocaj)
     expect(rocaj).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText('Povzetek')).toBeInTheDocument()
     expect(vidno('Glava')).toBe(false)
     expect(vidno('Seznam')).toBe(false)
     fireEvent.click(rocaj)
