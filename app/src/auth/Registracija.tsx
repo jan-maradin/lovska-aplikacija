@@ -5,7 +5,7 @@ import { sporociloNapake } from '@/lib/napake'
 import { supabase } from '@/lib/supabase'
 import { Gumb } from '@/ui/Gumb'
 import { Opozorilo, PraznoStanje } from '@/ui/Kartica'
-import { Vnos } from '@/ui/Polja'
+import { Vnos, VnosGesla } from '@/ui/Polja'
 import { PostavitevPrijave } from './PostavitevPrijave'
 
 export function Registracija() {
@@ -101,9 +101,8 @@ export function Registracija() {
           onChange={spremeni('email')}
           obvezno
         />
-        <Vnos
+        <VnosGesla
           oznaka="Geslo"
-          type="password"
           autoComplete="new-password"
           value={p.geslo}
           onChange={spremeni('geslo')}

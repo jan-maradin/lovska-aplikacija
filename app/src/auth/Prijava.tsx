@@ -4,7 +4,7 @@ import { sporociloNapake } from '@/lib/napake'
 import { supabase } from '@/lib/supabase'
 import { Gumb } from '@/ui/Gumb'
 import { Opozorilo } from '@/ui/Kartica'
-import { Vnos } from '@/ui/Polja'
+import { Vnos, VnosGesla } from '@/ui/Polja'
 import { PostavitevPrijave } from './PostavitevPrijave'
 
 export function Prijava() {
@@ -54,14 +54,13 @@ export function Prijava() {
           onChange={(e) => nastaviEmail(e.target.value)}
           obvezno
         />
-        <Vnos
+        <VnosGesla
           oznaka="Geslo"
           dodatek={
             <Link to="/pozabljeno-geslo" className="text-[13px] font-semibold text-sivo hover:text-besedilo">
               Pozabljeno geslo?
             </Link>
           }
-          type="password"
           autoComplete="current-password"
           value={geslo}
           onChange={(e) => nastaviGeslo(e.target.value)}

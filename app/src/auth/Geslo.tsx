@@ -5,7 +5,7 @@ import { sporociloNapake } from '@/lib/napake'
 import { supabase } from '@/lib/supabase'
 import { Gumb } from '@/ui/Gumb'
 import { Opozorilo, PraznoStanje } from '@/ui/Kartica'
-import { Vnos } from '@/ui/Polja'
+import { Vnos, VnosGesla } from '@/ui/Polja'
 import { useObvestila } from '@/ui/Obvestila'
 import { PostavitevPrijave } from './PostavitevPrijave'
 
@@ -84,9 +84,8 @@ export function NovoGeslo() {
     <PostavitevPrijave naslov="Novo geslo">
       <form onSubmit={poslji} className="space-y-4">
         {napaka && <Opozorilo>{napaka}</Opozorilo>}
-        <Vnos
+        <VnosGesla
           oznaka="Novo geslo"
-          type="password"
           autoComplete="new-password"
           value={geslo}
           onChange={(e) => nastaviGeslo(e.target.value)}
