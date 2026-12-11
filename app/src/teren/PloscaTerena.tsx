@@ -2,7 +2,8 @@ import { clsx } from 'clsx'
 import { ArrowUp, ChevronDown, ChevronUp, Navigation } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { minuteHoje, oblikujRazdaljo, stranNeba, type Sosed } from '@/lib/geo'
-import { odlocitevPotega, stanjeNavigacije } from './plosca'
+import { usePotegRocaja } from '@/ui/poteg'
+import { stanjeNavigacije } from './plosca'
 import type { StanjeGps } from './useGps'
 
 const BARVA_LEVO = '#1f6fd1'
@@ -56,8 +57,7 @@ export function PloscaTerena({
 }) {
   const [razprto, nastaviRazprto] = useState(false)
   const strnjeno = useRef<HTMLDivElement>(null)
-  const zacetekPotega = useRef<number | null>(null)
-  const bilPoteg = useRef(false)
+  const rocaj = usePotegRocaja(nastaviRazprto, () => nastaviRazprto((r) => !r))
 
   useLayoutEffect(() => {
     const el = strnjeno.current
@@ -88,30 +88,7 @@ export function PloscaTerena({
             type="button"
             aria-expanded={razprto}
             aria-label={razprto ? 'Skrij podrobnosti' : 'Pokaži podrobnosti'}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture?.(e.pointerId)
-              zacetekPotega.current = e.clientY
-              bilPoteg.current = false
-            }}
-            onPointerUp={(e) => {
-              if (zacetekPotega.current === null) return
-              const odlocitev = odlocitevPotega(e.clientY - zacetekPotega.current)
-              zacetekPotega.current = null
-              if (odlocitev !== null) {
-                bilPoteg.current = true
-                nastaviRazprto(odlocitev)
-              }
-            }}
-            onPointerCancel={() => {
-              zacetekPotega.current = null
-            }}
-            onClick={() => {
-              if (bilPoteg.current) {
-                bilPoteg.current = false
-                return
-              }
-              nastaviRazprto((r) => !r)
-            }}
+            {...rocaj}
             className="relative flex h-11 w-full touch-none select-none items-center justify-between gap-2 px-1 pt-1 text-left"
           >
             <span

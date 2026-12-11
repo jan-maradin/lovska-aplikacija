@@ -208,6 +208,14 @@ function PregledLovisca({
   return (
     <>
       <StranSKarto
+        povzetek={
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="truncate text-base font-extrabold">{lovisce.ime}</span>
+            <span className="shrink-0 text-sm text-sivo">
+              {steviloStojisc} {dvojina(steviloStojisc, 'stojišče', 'stojišči', 'stojišča', 'stojišč')}
+            </span>
+          </div>
+        }
         glava={
           <div>
             <h1 className="text-xl font-extrabold tracking-tight lg:text-2xl">{lovisce.ime}</h1>
@@ -216,7 +224,7 @@ function PregledLovisca({
               {steviloStojisc} {dvojina(steviloStojisc, 'stojišče', 'stojišči', 'stojišča', 'stojišč')}
             </p>
             {lahkoUreja && nacin === 'pregled' && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 [&>*]:shrink-0">
                 <Gumb velikost="sm" ikona={<Plus size={16} />} onClick={() => nastaviNacin('nova-tocka')}>
                   Točka
                 </Gumb>

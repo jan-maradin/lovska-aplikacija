@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { odlocitevPotega, stanjeNavigacije } from './plosca'
+import { odlocitevPotega } from '@/ui/poteg'
+import { stanjeNavigacije } from './plosca'
 
 describe('stanje navigacije', () => {
   it('brez položaja ne ugiba razdalje', () => {
