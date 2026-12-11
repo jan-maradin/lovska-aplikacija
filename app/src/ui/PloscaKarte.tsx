@@ -3,15 +3,10 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { usePotegRocaja } from './poteg'
 
-/** Višina spodnje plošče na telefonu: samo ročaj (cela karta), pol zaslona ali skoraj cel zaslon. */
-export type VisinaPlosce = 'skrito' | 'pol' | 'polno'
-const VISJE: Record<VisinaPlosce, VisinaPlosce> = { skrito: 'pol', pol: 'polno', polno: 'polno' }
-const NIZJE: Record<VisinaPlosce, VisinaPlosce> = { skrito: 'skrito', pol: 'skrito', polno: 'pol' }
-
 /**
  * Stran s karto čez cel zaslon in ploščo z vsebino:
  * na računalniku plošča levo ob karti, na telefonu spodnja plošča s ročajem
- * (tap ali poteg: skrita → pol → polna). Skrita pusti le ročaj, da vidiš celo karto.
+ * (tap ali poteg): odprta ali skrita do ročaja, da vidiš celo karto.
  */
 export function StranSKarto({
   karta,
@@ -22,12 +17,9 @@ export function StranSKarto({
   plosca: ReactNode
   glava?: ReactNode
 }) {
-  const [visina, nastaviVisino] = useState<VisinaPlosce>('pol')
-  const rocaj = usePotegRocaja(
-    (gor) => nastaviVisino((v) => (gor ? VISJE[v] : NIZJE[v])),
-    () => nastaviVisino((v) => (v === 'skrito' ? 'pol' : v === 'pol' ? 'skrito' : 'pol')),
-  )
-  const skrito = visina === 'skrito'
+  const [odprto, nastaviOdprto] = useState(true)
+  const rocaj = usePotegRocaja(nastaviOdprto, () => nastaviOdprto((o) => !o))
+  const skrito = !odprto
   return (
     // -mb izniči spodnji odmik <main>, da stran pod karto ne drsi
     <div className="-mx-4 -mb-28 -mt-5 sm:-mx-6 lg:-mx-10 lg:-mb-12 lg:-mt-10">
@@ -36,7 +28,7 @@ export function StranSKarto({
         <aside
           className={clsx(
             'absolute inset-x-0 bottom-0 z-[1100] flex flex-col rounded-t-[22px] bg-white shadow-plosca transition-[max-height] duration-300',
-            visina === 'polno' ? 'max-h-[85%]' : visina === 'pol' ? 'max-h-[55%]' : '',
+            odprto && 'max-h-[85%]',
             'lg:inset-y-0 lg:left-0 lg:right-auto lg:max-h-none lg:w-[380px] lg:rounded-none lg:border-r lg:border-rob/70 lg:shadow-none',
           )}
         >

@@ -33,7 +33,7 @@ describe('plošča ob karti', () => {
     expect(vidno('Glava')).toBe(true)
   })
 
-  it('poteg dol skrije, poteg gor razširi', () => {
+  it('poteg dol skrije, poteg gor odpre', () => {
     const rocaj = izrisi()
     fireEvent.pointerDown(rocaj, { clientY: 400 })
     fireEvent.pointerUp(rocaj, { clientY: 480 })
@@ -42,9 +42,6 @@ describe('plošča ob karti', () => {
     fireEvent.pointerDown(rocaj, { clientY: 480 })
     fireEvent.pointerUp(rocaj, { clientY: 400 })
     expect(rocaj).toHaveAttribute('aria-expanded', 'true')
-    expect(rocaj.closest('aside')!.className).toContain('max-h-[55%]')
-    fireEvent.pointerDown(rocaj, { clientY: 480 })
-    fireEvent.pointerUp(rocaj, { clientY: 400 })
     expect(rocaj.closest('aside')!.className).toContain('max-h-[85%]')
   })
 })
