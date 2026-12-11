@@ -1,0 +1,12 @@
+#!/bin/sh
+# Zavrne commit, ki bi v repozitorij dodal zasebne datoteke ali skrivnosti.
+# Vklop (enkrat na klon): git config core.hooksPath .githooks
+
+prepovedano=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^zasebno/|(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$')
+
+if [ -n "$prepovedano" ]; then
+  echo "pre-commit: teh datotek ni dovoljeno commitati (zasebno/ ali .env):" >&2
+  echo "$prepovedano" | sed 's/^/  /' >&2
+  echo "Odstrani jih iz commita: git restore --staged <pot>" >&2
+  exit 1
+fi
